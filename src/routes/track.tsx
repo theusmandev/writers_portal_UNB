@@ -1,6 +1,26 @@
 import { useState, useEffect, useMemo, useRef } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { Loader2, Search, ExternalLink, AlertCircle, Send, CheckCircle2, BookOpen, Calendar, XCircle, FileText, Plus, Trash2, Copy, Check, Share, MessageCircle, Twitter, Facebook } from "lucide-react";
+import {
+  Loader2,
+  Search,
+  ExternalLink,
+  AlertCircle,
+  Send,
+  CheckCircle2,
+  BookOpen,
+  Calendar,
+  XCircle,
+  FileText,
+  Plus,
+  Trash2,
+  Copy,
+  Check,
+  Share,
+  MessageCircle,
+  MessageSquare,
+  Twitter,
+  Facebook,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -13,7 +33,16 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { PageHero } from "@/components/portal/PageHero";
 import { processStages, submissionStatuses, getMissingFileMessage } from "@/data/content";
-import { trackSubmission, submitResponse, getSubmissionsByEmail, addEpisodesToSubmission, uploadEpisodeFile, sendNotificationEmail, type SubmissionRecord, type WriterSubmissionSummary } from "@/services/portalApi";
+import {
+  trackSubmission,
+  submitResponse,
+  getSubmissionsByEmail,
+  addEpisodesToSubmission,
+  uploadEpisodeFile,
+  sendNotificationEmail,
+  type SubmissionRecord,
+  type WriterSubmissionSummary,
+} from "@/services/portalApi";
 import { FadeIn } from "@/components/portal/FadeIn";
 import { SEO } from "@/components/SEO";
 
@@ -26,14 +55,14 @@ import { SEO } from "@/components/SEO";
  * are highlighted (-1) so the timeline doesn't imply a publication path.
  */
 const STATUS_TO_STAGE_INDEX: Partial<Record<(typeof submissionStatuses)[number], number>> = {
-  Received: 1,                        // Submission Confirmation
-  "Under Initial Review": 2,          // Initial Screening
-  "Under Editorial Review": 3,        // Editorial Review
-  "Action Required": 4,               // Corrections / Information Required
-  Approved: 5,                        // Approval
-  Formatting: 6,                      // Formatting & Preparation
-  "Scheduled for Publication": 7,     // Publication Scheduling
-  Published: 8,                       // Publication
+  Received: 1, // Submission Confirmation
+  "Under Initial Review": 2, // Initial Screening
+  "Under Editorial Review": 3, // Editorial Review
+  "Action Required": 4, // Corrections / Information Required
+  Approved: 5, // Approval
+  Formatting: 6, // Formatting & Preparation
+  "Scheduled for Publication": 7, // Publication Scheduling
+  Published: 8, // Publication
   // Rejected / Withdrawn intentionally omitted → resolves to undefined → -1
 };
 
@@ -53,6 +82,43 @@ const statusColors: Record<string, string> = {
 /** Statuses that replace the progress timeline with a special card */
 const SPECIAL_STATUSES = ["Published", "Rejected"] as const;
 
+/** Statuses indicating a submission has moved past initial screening and editorial corrections */
+const POST_APPROVAL_STATUSES = ["Approved", "Formatting", "Scheduled for Publication", "Published"];
+
+/**
+ * Checks whether an admin/editorial note contains a file/format request or correction
+ * that has become stale because the submission has already progressed past approval.
+ * Prevents resolved Action Required messages (e.g. asking for .docx) from lingering
+ * indefinitely on approved or published novel tracking pages.
+ */
+function isStaleActionNote(note: string | undefined | null, status: string): boolean {
+  if (!note || !note.trim()) return false;
+  if (!POST_APPROVAL_STATUSES.includes(status)) return false;
+
+  const stalePatterns = [
+    /editable/i,
+    /\.docx/i,
+    /word file/i,
+    /word document/i,
+    /send (the )?file/i,
+    /send us (the )?file/i,
+    /action required/i,
+    /correction/i,
+    /email us/i,
+    /please email/i,
+    /inpage/i,
+    /attach (the )?file/i,
+    /attach word/i,
+    /resubmit/i,
+    /missing file/i,
+    /format.*not supported/i,
+    /upload.*again/i,
+    /re-upload/i,
+  ];
+
+  return stalePatterns.some((pattern) => pattern.test(note));
+}
+
 function formatDate(iso: string) {
   return new Date(iso).toLocaleDateString(undefined, {
     day: "numeric",
@@ -63,21 +129,42 @@ function formatDate(iso: string) {
 
 // ── Confetti dot definitions — hardcoded positions for pure-CSS burst ──────────
 const CONFETTI_PIECES: Array<{
-  cx: string; cy: string; cr: string;
-  color: string; size: number; shape: "circle" | "square"; delay: number;
+  cx: string;
+  cy: string;
+  cr: string;
+  color: string;
+  size: number;
+  shape: "circle" | "square";
+  delay: number;
 }> = [
-  { cx: "-95px",  cy: "-65px",  cr: "40deg",  color: "#818cf8", size: 8,  shape: "circle", delay: 0   },
-  { cx: "80px",   cy: "-85px",  cr: "-25deg", color: "#f472b6", size: 6,  shape: "square", delay: 50  },
-  { cx: "-65px",  cy: "-105px", cr: "70deg",  color: "#fb923c", size: 7,  shape: "circle", delay: 30  },
-  { cx: "105px",  cy: "-50px",  cr: "-50deg", color: "#4ade80", size: 5,  shape: "square", delay: 80  },
-  { cx: "-120px", cy: "-25px",  cr: "15deg",  color: "#facc15", size: 9,  shape: "circle", delay: 20  },
-  { cx: "65px",   cy: "-115px", cr: "35deg",  color: "#60a5fa", size: 6,  shape: "square", delay: 60  },
-  { cx: "-45px",  cy: "-130px", cr: "-60deg", color: "#e879f9", size: 8,  shape: "circle", delay: 40  },
-  { cx: "115px",  cy: "-80px",  cr: "55deg",  color: "#34d399", size: 5,  shape: "square", delay: 10  },
-  { cx: "-105px", cy: "-80px",  cr: "-35deg", color: "#f87171", size: 7,  shape: "circle", delay: 70  },
-  { cx: "45px",   cy: "-140px", cr: "25deg",  color: "#a78bfa", size: 6,  shape: "square", delay: 35  },
-  { cx: "-75px",  cy: "-115px", cr: "80deg",  color: "#fbbf24", size: 8,  shape: "circle", delay: 55  },
-  { cx: "95px",   cy: "-120px", cr: "-45deg", color: "#38bdf8", size: 5,  shape: "circle", delay: 25  },
+  { cx: "-95px", cy: "-65px", cr: "40deg", color: "#818cf8", size: 8, shape: "circle", delay: 0 },
+  { cx: "80px", cy: "-85px", cr: "-25deg", color: "#f472b6", size: 6, shape: "square", delay: 50 },
+  { cx: "-65px", cy: "-105px", cr: "70deg", color: "#fb923c", size: 7, shape: "circle", delay: 30 },
+  { cx: "105px", cy: "-50px", cr: "-50deg", color: "#4ade80", size: 5, shape: "square", delay: 80 },
+  { cx: "-120px", cy: "-25px", cr: "15deg", color: "#facc15", size: 9, shape: "circle", delay: 20 },
+  { cx: "65px", cy: "-115px", cr: "35deg", color: "#60a5fa", size: 6, shape: "square", delay: 60 },
+  {
+    cx: "-45px",
+    cy: "-130px",
+    cr: "-60deg",
+    color: "#e879f9",
+    size: 8,
+    shape: "circle",
+    delay: 40,
+  },
+  { cx: "115px", cy: "-80px", cr: "55deg", color: "#34d399", size: 5, shape: "square", delay: 10 },
+  {
+    cx: "-105px",
+    cy: "-80px",
+    cr: "-35deg",
+    color: "#f87171",
+    size: 7,
+    shape: "circle",
+    delay: 70,
+  },
+  { cx: "45px", cy: "-140px", cr: "25deg", color: "#a78bfa", size: 6, shape: "square", delay: 35 },
+  { cx: "-75px", cy: "-115px", cr: "80deg", color: "#fbbf24", size: 8, shape: "circle", delay: 55 },
+  { cx: "95px", cy: "-120px", cr: "-45deg", color: "#38bdf8", size: 5, shape: "circle", delay: 25 },
 ];
 
 // ── Sub-components ─────────────────────────────────────────────────────────────
@@ -86,10 +173,10 @@ const MAX_FILE_MB = 25;
 const ALLOWED_DOC = [".doc", ".docx", ".pdf", ".txt", ".rtf", ".inp", ".ipf"];
 
 function formatBytes(bytes: number, decimals = 1) {
-  if (!+bytes) return '0 Bytes';
+  if (!+bytes) return "0 Bytes";
   const k = 1024;
   const dm = decimals < 0 ? 0 : decimals;
-  const sizes = ['Bytes', 'KB', 'MB', 'GB', 'TB', 'PB', 'EB', 'ZB', 'YB'];
+  const sizes = ["Bytes", "KB", "MB", "GB", "TB", "PB", "EB", "ZB", "YB"];
   const i = Math.floor(Math.log(bytes) / Math.log(k));
   return `${parseFloat((bytes / Math.pow(k, i)).toFixed(dm))} ${sizes[i]}`;
 }
@@ -136,7 +223,9 @@ function RotatingWaitText() {
   }, []);
 
   return (
-    <span className={`transition-opacity duration-300 ease-in-out ${fade ? "opacity-100" : "opacity-0"}`}>
+    <span
+      className={`transition-opacity duration-300 ease-in-out ${fade ? "opacity-100" : "opacity-0"}`}
+    >
       {WAITING_MESSAGES[index]}
     </span>
   );
@@ -161,7 +250,7 @@ function AddNewEpisodesSection({
 }) {
   const [isOpen, setIsOpen] = useState(false);
   const [episodes, setEpisodes] = useState<EpisodeSlot[]>([
-    { id: crypto.randomUUID(), file: null }
+    { id: crypto.randomUUID(), file: null },
   ]);
   const [submitting, setSubmitting] = useState(false);
   const [uploadStatus, setUploadStatus] = useState<string | null>(null);
@@ -170,19 +259,21 @@ function AddNewEpisodesSection({
   type UploadStepState = "pending" | "uploading" | "done" | "error" | "timeout";
   const [episodeStatuses, setEpisodeStatuses] = useState<Record<string, UploadStepState>>({});
   const [episodeProgresses, setEpisodeProgresses] = useState<Record<string, number>>({});
-  const [episodeRetryTriggers, setEpisodeRetryTriggers] = useState<Record<string, { resolve: (action: "retry" | "skip") => void }>>({});
+  const [episodeRetryTriggers, setEpisodeRetryTriggers] = useState<
+    Record<string, { resolve: (action: "retry" | "skip") => void }>
+  >({});
 
   const addEpisode = () => {
-    setEpisodes(prev => [...prev, { id: crypto.randomUUID(), file: null }]);
+    setEpisodes((prev) => [...prev, { id: crypto.randomUUID(), file: null }]);
   };
 
   const removeEpisode = (idToRemove: string) => {
     if (episodes.length <= 1) return;
-    setEpisodes(prev => prev.filter(ep => ep.id !== idToRemove));
+    setEpisodes((prev) => prev.filter((ep) => ep.id !== idToRemove));
   };
 
   const setEpisodeFile = (id: string, file: File | null) => {
-    setEpisodes(prev => prev.map(ep => ep.id === id ? { ...ep, file } : ep));
+    setEpisodes((prev) => prev.map((ep) => (ep.id === id ? { ...ep, file } : ep)));
   };
 
   function validateFile(file: File | null): string | undefined {
@@ -196,14 +287,14 @@ function AddNewEpisodesSection({
   async function handleAddEpisodes(e: React.FormEvent) {
     e.preventDefault();
     setFormError(null);
-    
+
     // Validation
-    const emptyCount = episodes.filter(ep => !ep.file).length;
+    const emptyCount = episodes.filter((ep) => !ep.file).length;
     if (emptyCount > 0) {
       setFormError(`Please attach a file for all episode slots, or remove the empty slots.`);
       return;
     }
-    
+
     for (const ep of episodes) {
       const err = validateFile(ep.file);
       if (err) {
@@ -214,9 +305,14 @@ function AddNewEpisodesSection({
 
     setSubmitting(true);
     setUploadStatus("Starting upload...");
-    
+
     const scriptUrl = import.meta.env["VITE_PORTAL_API_URL"] as string | undefined;
-    const uploadedFiles: Array<{ driveUrl: string | null; driveFileId: string | null; fileName: string | null; uploadFailed: boolean; }> = [];
+    const uploadedFiles: Array<{
+      driveUrl: string | null;
+      driveFileId: string | null;
+      fileName: string | null;
+      uploadFailed: boolean;
+    }> = [];
     const failedFiles: string[] = [];
     const baseEpisodeNumber = record.episodeCount || 0;
     let completedEps = 0;
@@ -224,64 +320,82 @@ function AddNewEpisodesSection({
     async function performEpisodeUpload(ep: EpisodeSlot, displayNum: number) {
       if (!ep.file) return false;
       while (true) {
-        setEpisodeStatuses(prev => ({ ...prev, [ep.id]: "uploading" }));
-        setEpisodeProgresses(prev => ({ ...prev, [ep.id]: 0 }));
-        
+        setEpisodeStatuses((prev) => ({ ...prev, [ep.id]: "uploading" }));
+        setEpisodeProgresses((prev) => ({ ...prev, [ep.id]: 0 }));
+
         const controller = new AbortController();
         const timeoutMs = 90000 + (ep.file.size / (1024 * 1024)) * 30000;
-        
+
         let retryResolve: ((action: "retry" | "skip") => void) | null = null;
         const retryPromise = new Promise<"retry" | "skip">((resolve) => {
           retryResolve = resolve;
         });
 
         const timeoutId = setTimeout(() => {
-          setEpisodeStatuses(prev => ({ ...prev, [ep.id]: "timeout" }));
-          setEpisodeRetryTriggers(prev => ({
+          setEpisodeStatuses((prev) => ({ ...prev, [ep.id]: "timeout" }));
+          setEpisodeRetryTriggers((prev) => ({
             ...prev,
             [ep.id]: {
               resolve: (action) => {
                 controller.abort();
                 retryResolve!(action);
-              }
-            }
+              },
+            },
           }));
         }, timeoutMs);
 
-        const stopSim = simulateProgress(ep.file.size, (p) => setEpisodeProgresses(prev => ({ ...prev, [ep.id]: p })));
-        
+        const stopSim = simulateProgress(ep.file.size, (p) =>
+          setEpisodeProgresses((prev) => ({ ...prev, [ep.id]: p })),
+        );
+
         try {
           const res = await Promise.race([
             // Pass the logical display number to the Apps Script so the file name makes sense
             uploadEpisodeFile(submissionCode, displayNum, ep.file, controller.signal),
-            retryPromise.then((action) => { throw new Error(action === "skip" ? "SKIP_UPLOAD" : "MANUAL_RETRY"); })
+            retryPromise.then((action) => {
+              throw new Error(action === "skip" ? "SKIP_UPLOAD" : "MANUAL_RETRY");
+            }),
           ]);
-          
+
           clearTimeout(timeoutId);
           stopSim();
-          setEpisodeRetryTriggers(prev => { const n = {...prev}; delete n[ep.id]; return n; });
+          setEpisodeRetryTriggers((prev) => {
+            const n = { ...prev };
+            delete n[ep.id];
+            return n;
+          });
 
           if (res.success) {
             uploadedFiles.push({
               driveUrl: res.fileUrl || null,
               driveFileId: res.fileId || null,
               fileName: ep.file.name,
-              uploadFailed: false
+              uploadFailed: false,
             });
-            setEpisodeStatuses(prev => ({ ...prev, [ep.id]: "done" }));
-            setEpisodeProgresses(prev => ({ ...prev, [ep.id]: 100 }));
+            setEpisodeStatuses((prev) => ({ ...prev, [ep.id]: "done" }));
+            setEpisodeProgresses((prev) => ({ ...prev, [ep.id]: 100 }));
             return true;
           } else {
-            setEpisodeStatuses(prev => ({ ...prev, [ep.id]: "timeout" }));
+            setEpisodeStatuses((prev) => ({ ...prev, [ep.id]: "timeout" }));
             const action = await new Promise<"retry" | "skip">((resolve) => {
-              setEpisodeRetryTriggers(prev => ({
+              setEpisodeRetryTriggers((prev) => ({
                 ...prev,
-                [ep.id]: { resolve: (a) => { controller.abort(); resolve(a); } }
+                [ep.id]: {
+                  resolve: (a) => {
+                    controller.abort();
+                    resolve(a);
+                  },
+                },
               }));
             });
             if (action === "skip") {
-              setEpisodeStatuses(prev => ({ ...prev, [ep.id]: "error" }));
-              uploadedFiles.push({ driveUrl: null, driveFileId: null, fileName: ep.file.name, uploadFailed: true });
+              setEpisodeStatuses((prev) => ({ ...prev, [ep.id]: "error" }));
+              uploadedFiles.push({
+                driveUrl: null,
+                driveFileId: null,
+                fileName: ep.file.name,
+                uploadFailed: true,
+              });
               return false;
             }
             continue;
@@ -289,25 +403,44 @@ function AddNewEpisodesSection({
         } catch (err: any) {
           clearTimeout(timeoutId);
           stopSim();
-          setEpisodeRetryTriggers(prev => { const n = {...prev}; delete n[ep.id]; return n; });
-          
+          setEpisodeRetryTriggers((prev) => {
+            const n = { ...prev };
+            delete n[ep.id];
+            return n;
+          });
+
           if (err.message === "MANUAL_RETRY") {
             continue;
           } else if (err.message === "SKIP_UPLOAD") {
-            setEpisodeStatuses(prev => ({ ...prev, [ep.id]: "error" }));
-            uploadedFiles.push({ driveUrl: null, driveFileId: null, fileName: ep.file.name, uploadFailed: true });
+            setEpisodeStatuses((prev) => ({ ...prev, [ep.id]: "error" }));
+            uploadedFiles.push({
+              driveUrl: null,
+              driveFileId: null,
+              fileName: ep.file.name,
+              uploadFailed: true,
+            });
             return false;
           } else {
-            setEpisodeStatuses(prev => ({ ...prev, [ep.id]: "timeout" }));
+            setEpisodeStatuses((prev) => ({ ...prev, [ep.id]: "timeout" }));
             const action = await new Promise<"retry" | "skip">((resolve) => {
-              setEpisodeRetryTriggers(prev => ({
+              setEpisodeRetryTriggers((prev) => ({
                 ...prev,
-                [ep.id]: { resolve: (a) => { controller.abort(); resolve(a); } }
+                [ep.id]: {
+                  resolve: (a) => {
+                    controller.abort();
+                    resolve(a);
+                  },
+                },
               }));
             });
             if (action === "skip") {
-              setEpisodeStatuses(prev => ({ ...prev, [ep.id]: "error" }));
-              uploadedFiles.push({ driveUrl: null, driveFileId: null, fileName: ep.file.name, uploadFailed: true });
+              setEpisodeStatuses((prev) => ({ ...prev, [ep.id]: "error" }));
+              uploadedFiles.push({
+                driveUrl: null,
+                driveFileId: null,
+                fileName: ep.file.name,
+                uploadFailed: true,
+              });
               return false;
             }
             continue;
@@ -318,10 +451,10 @@ function AddNewEpisodesSection({
 
     if (scriptUrl) {
       setUploadStatus("Uploading episodes...");
-      
+
       const tasks = episodes.map((ep, i) => async () => {
         if (ep.file) {
-          setEpisodeStatuses(prev => ({ ...prev, [ep.id]: "pending" }));
+          setEpisodeStatuses((prev) => ({ ...prev, [ep.id]: "pending" }));
           const ok = await performEpisodeUpload(ep, baseEpisodeNumber + i + 1);
           if (!ok) failedFiles.push(`episode ${baseEpisodeNumber + i + 1}`);
           completedEps++;
@@ -384,10 +517,17 @@ function AddNewEpisodesSection({
         <div>
           <h3 className="font-semibold text-primary">Add New Episodes</h3>
           <p className="text-sm text-muted-foreground mt-1">
-            Attach your newly completed episodes below. Formats: .docx, .pdf, .txt, InPage. Max {MAX_FILE_MB} MB per file.
+            Attach your newly completed episodes below. Formats: .docx, .pdf, .txt, InPage. Max{" "}
+            {MAX_FILE_MB} MB per file.
           </p>
         </div>
-        <Button variant="ghost" size="icon" onClick={() => setIsOpen(false)} className="text-muted-foreground" disabled={submitting}>
+        <Button
+          variant="ghost"
+          size="icon"
+          onClick={() => setIsOpen(false)}
+          className="text-muted-foreground"
+          disabled={submitting}
+        >
           <XCircle className="h-5 w-5" />
         </Button>
       </div>
@@ -401,9 +541,15 @@ function AddNewEpisodesSection({
       <form onSubmit={handleAddEpisodes} className="space-y-4">
         <div className="space-y-3">
           {episodes.map((ep, idx) => (
-            <div key={ep.id} className="flex flex-col sm:flex-row gap-3 items-start sm:items-center rounded-lg border border-border bg-card p-3">
+            <div
+              key={ep.id}
+              className="flex flex-col sm:flex-row gap-3 items-start sm:items-center rounded-lg border border-border bg-card p-3"
+            >
               <div className="flex-1 w-full space-y-1.5">
-                <Label htmlFor={`new-episode-${ep.id}`} className="text-xs uppercase text-muted-foreground">
+                <Label
+                  htmlFor={`new-episode-${ep.id}`}
+                  className="text-xs uppercase text-muted-foreground"
+                >
                   Episode {(record.episodeCount || 0) + idx + 1}
                 </Label>
                 <div className="space-y-2">
@@ -417,7 +563,9 @@ function AddNewEpisodesSection({
                   {ep.file && (
                     <div className="flex items-center gap-2 rounded-md bg-muted/50 p-2 text-sm text-muted-foreground">
                       <CheckCircle2 className="size-4 text-green-500 shrink-0" />
-                      <span className="truncate max-w-[200px]" title={ep.file.name}>{ep.file.name}</span>
+                      <span className="truncate max-w-[200px]" title={ep.file.name}>
+                        {ep.file.name}
+                      </span>
                       <span className="text-xs shrink-0">({formatBytes(ep.file.size)})</span>
                     </div>
                   )}
@@ -438,7 +586,7 @@ function AddNewEpisodesSection({
             </div>
           ))}
         </div>
-        
+
         <div className="flex flex-col sm:flex-row gap-3 pt-2">
           <Button
             type="button"
@@ -450,7 +598,11 @@ function AddNewEpisodesSection({
             <Plus className="size-4 mr-2" /> Add Another
           </Button>
           <Button type="submit" className="w-full sm:w-auto" disabled={submitting}>
-            {submitting ? <Loader2 className="size-4 mr-2 animate-spin" /> : <Send className="size-4 mr-2" />}
+            {submitting ? (
+              <Loader2 className="size-4 mr-2 animate-spin" />
+            ) : (
+              <Send className="size-4 mr-2" />
+            )}
             {submitting ? uploadStatus || "Uploading..." : "Submit Episodes"}
           </Button>
         </div>
@@ -463,19 +615,27 @@ function AddNewEpisodesSection({
               const progress = episodeProgresses[ep.id] || 0;
               const retry = episodeRetryTriggers[ep.id];
               const displayNum = (record.episodeCount || 0) + idx + 1;
-              
+
               return (
                 <div key={ep.id} className="space-y-2">
                   <div className="flex justify-between text-xs">
                     <span className="flex items-center gap-1.5 text-muted-foreground">
                       <FileText className="h-3.5 w-3.5" />
-                      {status === "done" ? `Episode ${displayNum} uploaded`
-                        : status === "error" ? `Episode ${displayNum} failed`
-                        : status === "timeout" ? `Episode ${displayNum} stalled`
-                        : status === "uploading" && progress >= 85 ? <RotatingWaitText />
-                        : `Uploading Episode ${displayNum}...`}
+                      {status === "done" ? (
+                        `Episode ${displayNum} uploaded`
+                      ) : status === "error" ? (
+                        `Episode ${displayNum} failed`
+                      ) : status === "timeout" ? (
+                        `Episode ${displayNum} stalled`
+                      ) : status === "uploading" && progress >= 85 ? (
+                        <RotatingWaitText />
+                      ) : (
+                        `Uploading Episode ${displayNum}...`
+                      )}
                     </span>
-                    <span className={`font-medium ${status === "error" || status === "timeout" ? "text-destructive" : "text-foreground"}`}>
+                    <span
+                      className={`font-medium ${status === "error" || status === "timeout" ? "text-destructive" : "text-foreground"}`}
+                    >
                       {status === "error" || status === "timeout" ? "Error" : `${progress}%`}
                     </span>
                   </div>
@@ -491,8 +651,24 @@ function AddNewEpisodesSection({
                     <div className="mt-1 flex items-center justify-between gap-4 rounded-md bg-muted/50 px-2 py-1.5 text-xs">
                       <span className="text-muted-foreground">Connection slow.</span>
                       <div className="flex gap-2">
-                        <Button type="button" size="sm" variant="outline" onClick={() => retry.resolve("skip")} className="h-6 text-[10px]">Skip</Button>
-                        <Button type="button" size="sm" variant="outline" onClick={() => retry.resolve("retry")} className="h-6 text-[10px]">Retry</Button>
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          onClick={() => retry.resolve("skip")}
+                          className="h-6 text-[10px]"
+                        >
+                          Skip
+                        </Button>
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          onClick={() => retry.resolve("retry")}
+                          className="h-6 text-[10px]"
+                        >
+                          Retry
+                        </Button>
                       </div>
                     </div>
                   )}
@@ -510,9 +686,10 @@ function AddNewEpisodesSection({
 
 /** Celebratory card shown when current_status = "Published" or episodes are published */
 function PublishedCard({ record }: { record: SubmissionRecord }) {
-  const publishedEpisodes = record.episodes?.filter(e => e.published) || [];
-  const isEpisodeAware = record.novelStatus === "Ongoing" && !record.isCompleted && publishedEpisodes.length > 0;
-  
+  const publishedEpisodes = record.episodes?.filter((e) => e.published) || [];
+  const isEpisodeAware =
+    record.novelStatus === "Ongoing" && !record.isCompleted && publishedEpisodes.length > 0;
+
   const [copied, setCopied] = useState(false);
   const url = record.resolvedPublishedUrl || "";
   const novelTitle = record.novelTitle || "a novel";
@@ -538,7 +715,7 @@ function PublishedCard({ record }: { record: SubmissionRecord }) {
   };
 
   const canNativeShare = typeof navigator !== "undefined" && !!navigator.share;
-  
+
   const whatsappUrl = `https://wa.me/?text=${encodeURIComponent(`Read "${novelTitle}" on Urdu Novel Bank!\n${url}`)}`;
   const facebookUrl = `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}`;
   const twitterUrl = `https://twitter.com/intent/tweet?text=${encodeURIComponent(`Read "${novelTitle}" on Urdu Novel Bank!`)}&url=${encodeURIComponent(url)}`;
@@ -546,14 +723,13 @@ function PublishedCard({ record }: { record: SubmissionRecord }) {
   let epText = "";
   if (isEpisodeAware) {
     const count = publishedEpisodes.length;
-    epText = `${count} episode${count === 1 ? '' : 's'} ${count === 1 ? 'is' : 'are'}`;
+    epText = `${count} episode${count === 1 ? "" : "s"} ${count === 1 ? "is" : "are"}`;
   }
 
   return (
     <div className="published-card-anim mt-6">
       {/* Card body */}
       <div className="relative overflow-hidden rounded-2xl border-2 border-primary/30 bg-gradient-to-br from-primary/5 to-accent/10 p-5 sm:p-7 text-center shadow-elegant">
-        
         <div className="relative inline-flex items-center justify-center mb-3">
           {/* Confetti dots — absolute, burst outward from behind the emoji */}
           <div className="absolute left-1/2 top-1/2 pointer-events-none" aria-hidden>
@@ -561,36 +737,38 @@ function PublishedCard({ record }: { record: SubmissionRecord }) {
               <div
                 key={i}
                 className={`confetti-dot${p.shape === "square" ? " confetti-dot-square" : ""}`}
-                style={{
-                  "--cx": p.cx,
-                  "--cy": p.cy,
-                  "--cr": p.cr,
-                  width: p.size,
-                  height: p.size,
-                  backgroundColor: p.color,
-                  animationDelay: `${p.delay}ms`,
-                  marginLeft: -p.size / 2,
-                  marginTop: -p.size / 2,
-                } as React.CSSProperties}
+                style={
+                  {
+                    "--cx": p.cx,
+                    "--cy": p.cy,
+                    "--cr": p.cr,
+                    width: p.size,
+                    height: p.size,
+                    backgroundColor: p.color,
+                    animationDelay: `${p.delay}ms`,
+                    marginLeft: -p.size / 2,
+                    marginTop: -p.size / 2,
+                  } as React.CSSProperties
+                }
               />
             ))}
           </div>
-          <div className="text-4xl icon-pop-anim relative z-10" role="img" aria-label="Celebration">🎉</div>
+          <div className="text-4xl icon-pop-anim relative z-10" role="img" aria-label="Celebration">
+            🎉
+          </div>
         </div>
 
         <h3 className="font-display text-xl font-semibold text-foreground">
-          {isEpisodeAware 
+          {isEpisodeAware
             ? `Congratulations! ${epText} now live.`
-            : "Congratulations! Your novel has been published."
-          }
+            : "Congratulations! Your novel has been published."}
         </h3>
         <p className="mt-2 text-sm text-muted-foreground leading-relaxed">
           {isEpisodeAware
-            ? (publishedEpisodes.length === 1 
-                ? "Your latest episode is now available on Urdu Novel Bank and being read by our community."
-                : "Your latest episodes are now available on Urdu Novel Bank and being read by our community.")
-            : "Your work is now live on Urdu Novel Bank and being read by our community. Thank you for sharing your story with us."
-          }
+            ? publishedEpisodes.length === 1
+              ? "Your latest episode is now available on Urdu Novel Bank and being read by our community."
+              : "Your latest episodes are now available on Urdu Novel Bank and being read by our community."
+            : "Your work is now live on Urdu Novel Bank and being read by our community. Thank you for sharing your story with us."}
         </p>
 
         {record.resolvedPublishedUrl && (
@@ -612,7 +790,11 @@ function PublishedCard({ record }: { record: SubmissionRecord }) {
                 className="h-10 w-full sm:w-auto rounded-xl gap-2 font-medium bg-background/50 hover:bg-background border-border"
                 onClick={handleCopy}
               >
-                {copied ? <Check className="h-4 w-4 text-green-600" /> : <Copy className="h-4 w-4 text-muted-foreground" />}
+                {copied ? (
+                  <Check className="h-4 w-4 text-green-600" />
+                ) : (
+                  <Copy className="h-4 w-4 text-muted-foreground" />
+                )}
                 {copied ? "Copied!" : "Copy Link"}
               </Button>
 
@@ -640,19 +822,34 @@ function PublishedCard({ record }: { record: SubmissionRecord }) {
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="center" className="w-48 rounded-xl">
                     <DropdownMenuItem asChild className="rounded-lg cursor-pointer py-2.5 my-0.5">
-                      <a href={whatsappUrl} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2">
+                      <a
+                        href={whatsappUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="flex items-center gap-2"
+                      >
                         <MessageCircle className="h-4 w-4 text-[#25D366]" />
                         <span className="font-medium">WhatsApp</span>
                       </a>
                     </DropdownMenuItem>
                     <DropdownMenuItem asChild className="rounded-lg cursor-pointer py-2.5 my-0.5">
-                      <a href={facebookUrl} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2">
+                      <a
+                        href={facebookUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="flex items-center gap-2"
+                      >
                         <Facebook className="h-4 w-4 text-[#1877F2]" />
                         <span className="font-medium">Facebook</span>
                       </a>
                     </DropdownMenuItem>
                     <DropdownMenuItem asChild className="rounded-lg cursor-pointer py-2.5 my-0.5">
-                      <a href={twitterUrl} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2">
+                      <a
+                        href={twitterUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="flex items-center gap-2"
+                      >
                         <Twitter className="h-4 w-4 text-[#1DA1F2]" />
                         <span className="font-medium">Twitter</span>
                       </a>
@@ -670,24 +867,31 @@ function PublishedCard({ record }: { record: SubmissionRecord }) {
 
 /** Rejection card shown when current_status = "Rejected" */
 function RejectedCard({ record }: { record: SubmissionRecord }) {
+  const rejectionNote = record.statusNote?.trim() || record.note?.trim();
+
   return (
-    <div className="mt-6 rounded-xl border border-destructive/30 bg-destructive/5 p-4 sm:p-6">
-      <div className="flex items-start gap-3">
-        <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-destructive/10">
-          <AlertCircle className="h-4 w-4 text-destructive" />
+    <div className="mt-6 rounded-xl border border-destructive/30 bg-destructive/5 p-4 sm:p-6 shadow-2xs">
+      <div className="flex items-start gap-3.5">
+        <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-destructive/10 text-destructive">
+          <AlertCircle className="h-4 w-4" />
         </div>
-        <div>
-          <h3 className="font-semibold text-foreground">
-            This submission wasn't approved this time
+        <div className="flex-1 min-w-0">
+          <h3 className="font-semibold text-foreground text-base">
+            This submission wasn&apos;t approved this time
           </h3>
-          {record.statusNote && (
-            <p className="mt-2 text-sm text-muted-foreground leading-relaxed whitespace-pre-wrap">
-              {record.statusNote}
-            </p>
+          {rejectionNote && (
+            <div className="mt-3 rounded-lg border border-destructive/20 bg-background/80 dark:bg-card/80 p-3.5 shadow-2xs">
+              <p className="text-xs font-semibold uppercase tracking-wider text-destructive">
+                Editorial Review Note
+              </p>
+              <p className="mt-1.5 text-sm text-foreground/90 leading-relaxed whitespace-pre-wrap break-words [word-break:break-word]">
+                {rejectionNote}
+              </p>
+            </div>
           )}
-          <p className="mt-3 text-sm text-muted-foreground">
-            We appreciate you submitting your work. You're welcome to revise and resubmit
-            as a new submission in the future.{" "}
+          <p className="mt-3 text-sm text-muted-foreground leading-relaxed">
+            We appreciate you submitting your work. You&apos;re welcome to revise and resubmit as a
+            new submission in the future.{" "}
             <Link to="/contact" className="text-primary hover:underline underline-offset-2">
               Contact us
             </Link>{" "}
@@ -715,6 +919,7 @@ function ActionRequiredSection({
   const [submitting, setSubmitting] = useState(false);
   const [responseError, setResponseError] = useState<string | null>(null);
   const [sent, setSent] = useState(record.hasResponse ?? false);
+  const actionNote = record.statusNote?.trim() || record.note?.trim();
 
   async function handleSubmitResponse(e: React.FormEvent) {
     e.preventDefault();
@@ -736,24 +941,38 @@ function ActionRequiredSection({
 
   return (
     <div className="mt-6 space-y-4">
-      {/* Action required card */}
-      <div className="rounded-xl border border-orange-400/40 bg-orange-500/5 p-4 sm:p-5">
-        <div className="flex items-start gap-3">
-          <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-orange-500/10">
-            <AlertCircle className="h-4 w-4 text-orange-600" />
+      {/* Prominent amber/copper alert card */}
+      <div className="rounded-xl border-2 border-amber-500/50 bg-amber-500/10 dark:border-amber-500/40 dark:bg-amber-950/30 p-4 sm:p-5 shadow-sm">
+        <div className="flex items-start gap-3.5">
+          <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-amber-500/20 text-amber-600 dark:text-amber-400">
+            <AlertCircle className="h-5 w-5" />
           </div>
-          <div>
-            <h3 className="font-semibold text-foreground">Action needed on your submission</h3>
-            {record.statusNote ? (
-              <p className="mt-2 text-sm text-muted-foreground leading-relaxed whitespace-pre-wrap">
-                {record.statusNote}
-              </p>
+          <div className="flex-1 min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <h3 className="font-semibold text-amber-950 dark:text-amber-100 text-base">
+                ⚠️ Action Required — Editorial Message
+              </h3>
+              <span className="rounded-full bg-amber-500/20 px-2.5 py-0.5 text-[11px] font-semibold text-amber-900 dark:text-amber-300">
+                Response Needed
+              </span>
+            </div>
+            {actionNote ? (
+              <div className="mt-3 rounded-lg border border-amber-400/30 bg-background/80 dark:bg-card/80 p-3.5 shadow-2xs">
+                <p className="text-sm font-medium text-amber-950 dark:text-amber-100 leading-relaxed whitespace-pre-wrap break-words [word-break:break-word]">
+                  {actionNote}
+                </p>
+              </div>
             ) : (
-              <p className="mt-2 text-sm text-muted-foreground">
-                Our team needs something from you to continue reviewing your submission.
-                Please use the form below to send your response.
+              <p className="mt-2 text-sm text-amber-950/90 dark:text-amber-200/90 leading-relaxed">
+                Our editorial team needs additional information or updated files from you to
+                continue reviewing your submission. Please read the instructions or use the form
+                below to submit your response.
               </p>
             )}
+            <p className="mt-2.5 text-xs text-amber-900/80 dark:text-amber-300/80">
+              Please submit your response using the form below so our editors can resume processing
+              your submission.
+            </p>
           </div>
         </div>
       </div>
@@ -761,11 +980,13 @@ function ActionRequiredSection({
       {/* Response form or confirmation */}
       {sent ? (
         <div className="flex items-start gap-3 rounded-xl border border-green-400/30 bg-green-500/5 p-4">
-          <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-green-600" />
+          <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-green-600 dark:text-green-400" />
           <div>
-            <p className="text-sm font-semibold text-green-700">Your response has been sent.</p>
+            <p className="text-sm font-semibold text-green-700 dark:text-green-400">
+              Your response has been sent.
+            </p>
             <p className="mt-0.5 text-xs text-muted-foreground">
-              We'll review it and be in touch. No further action is needed from you right now.
+              We&apos;ll review it and be in touch. No further action is needed from you right now.
             </p>
           </div>
         </div>
@@ -778,7 +999,7 @@ function ActionRequiredSection({
               rows={5}
               value={responseText}
               onChange={(e) => setResponseText(e.target.value)}
-              placeholder="Write your response here…"
+              placeholder="Write your response or paste file links here…"
               disabled={submitting}
             />
           </div>
@@ -813,9 +1034,7 @@ function ProgressTimeline({ activeIndex }: { activeIndex: number }) {
           return (
             <li key={stage.key} className="flex items-center gap-3 text-sm">
               <span className={`size-2.5 rounded-full ${done ? "bg-primary" : "bg-border"}`} />
-              <span className={done ? "font-medium" : "text-muted-foreground"}>
-                {stage.title}
-              </span>
+              <span className={done ? "font-medium" : "text-muted-foreground"}>{stage.title}</span>
             </li>
           );
         })}
@@ -828,8 +1047,21 @@ function ProgressTimeline({ activeIndex }: { activeIndex: number }) {
 
 const SHOW_COUNTDOWN_STATUSES = ["Approved", "Formatting", "Scheduled for Publication"];
 
-function PublishCountdown({ estimatedPublishAt, hideOnPast = false, isSmall = false }: { estimatedPublishAt: string; hideOnPast?: boolean; isSmall?: boolean }) {
-  const [timeLeft, setTimeLeft] = useState<{ days: number; hours: number; minutes: number; seconds: number } | null>(null);
+function PublishCountdown({
+  estimatedPublishAt,
+  hideOnPast = false,
+  isSmall = false,
+}: {
+  estimatedPublishAt: string;
+  hideOnPast?: boolean;
+  isSmall?: boolean;
+}) {
+  const [timeLeft, setTimeLeft] = useState<{
+    days: number;
+    hours: number;
+    minutes: number;
+    seconds: number;
+  } | null>(null);
   const [isPast, setIsPast] = useState(false);
 
   useEffect(() => {
@@ -863,18 +1095,20 @@ function PublishCountdown({ estimatedPublishAt, hideOnPast = false, isSmall = fa
 
   if (isPast) {
     if (hideOnPast) return null;
-    
+
     const textBadgeClass = isSmall
       ? "flex items-center px-2.5 py-0.5 rounded-md bg-white/70 dark:bg-black/20 shadow-sm border border-amber-500/20 dark:border-amber-400/20"
       : "flex items-center px-4 py-1 rounded-lg bg-white/70 dark:bg-black/20 shadow-sm border border-amber-500/20 dark:border-amber-400/20";
-      
+
     const textStyleClass = isSmall
       ? "font-semibold text-[12px] tracking-[0.02em] bg-gradient-to-r from-amber-700 to-amber-500 dark:from-amber-300 dark:to-amber-100 bg-clip-text text-transparent"
       : "font-semibold text-[15px] tracking-[0.02em] bg-gradient-to-r from-amber-700 to-amber-500 dark:from-amber-300 dark:to-amber-100 bg-clip-text text-transparent";
 
     return (
       <div className={containerClass}>
-        <Calendar className={`text-amber-600 ${isSmall ? "h-3.5 w-3.5 shrink-0 icon-pulse-glow" : "h-5 w-5 shrink-0 icon-pulse-glow"}`} />
+        <Calendar
+          className={`text-amber-600 ${isSmall ? "h-3.5 w-3.5 shrink-0 icon-pulse-glow" : "h-5 w-5 shrink-0 icon-pulse-glow"}`}
+        />
         <div className={textBadgeClass}>
           <span className={textStyleClass}>
             Publishing very soon
@@ -900,7 +1134,9 @@ function PublishCountdown({ estimatedPublishAt, hideOnPast = false, isSmall = fa
     return (
       <div className={containerClass}>
         <Calendar className="h-3.5 w-3.5 shrink-0" />
-        <span>Est. publish in: <strong>{parts.join(" ")}</strong></span>
+        <span>
+          Est. publish in: <strong>{parts.join(" ")}</strong>
+        </span>
       </div>
     );
   }
@@ -910,7 +1146,9 @@ function PublishCountdown({ estimatedPublishAt, hideOnPast = false, isSmall = fa
   const TimeUnit = ({ label, value }: { label: string; value: number }) => (
     <div className="flex flex-col items-center justify-center rounded-lg bg-white shadow-sm border border-amber-500/10 px-3 py-2 min-w-[60px]">
       <span className="text-xl font-display font-bold text-amber-600">{pad(value)}</span>
-      <span className="text-[10px] font-medium uppercase tracking-wider text-amber-700/70">{label}</span>
+      <span className="text-[10px] font-medium uppercase tracking-wider text-amber-700/70">
+        {label}
+      </span>
     </div>
   );
 
@@ -962,7 +1200,9 @@ export default function TrackPage() {
   // Requirement:
   // - If BOTH code and email exist: submissionId = code, email = decodedEmail
   // - If ONLY email exists (no code): Do NOT put the email in Tab 1 email state! (email = "")
-  const [submissionId, setSubmissionId] = useState(() => (hasBoth ? initialCode : (initialCode || "")));
+  const [submissionId, setSubmissionId] = useState(() =>
+    hasBoth ? initialCode : initialCode || "",
+  );
   const [email, setEmail] = useState(() => (hasBoth ? initialEmail : ""));
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -973,7 +1213,9 @@ export default function TrackPage() {
   // - If ONLY email exists (no code): activeTab = "by-email", Tab 2's emailForList = decodedEmail
   // - If BOTH code and email exist: activeTab = "by-id", Tab 2's emailForList = ""
   const [emailForList, setEmailForList] = useState(() => (hasEmailOnly ? initialEmail : ""));
-  const [activeTab, setActiveTab] = useState<"by-id" | "by-email">(() => (hasEmailOnly ? "by-email" : "by-id"));
+  const [activeTab, setActiveTab] = useState<"by-id" | "by-email">(() =>
+    hasEmailOnly ? "by-email" : "by-id",
+  );
   const [listLoading, setListLoading] = useState(false);
   const [listError, setListError] = useState<string | null>(null);
   const [submissionsList, setSubmissionsList] = useState<WriterSubmissionSummary[] | null>(null);
@@ -1053,7 +1295,9 @@ export default function TrackPage() {
     setActiveTab("by-id");
     await loadDetail(code, emailForList);
     setTimeout(() => {
-      document.getElementById("novel-title")?.scrollIntoView({ behavior: "smooth", block: "center" });
+      document
+        .getElementById("novel-title")
+        ?.scrollIntoView({ behavior: "smooth", block: "center" });
     }, 150);
   }
 
@@ -1067,18 +1311,21 @@ export default function TrackPage() {
     ? (SPECIAL_STATUSES as readonly string[]).includes(record.status)
     : false;
 
-  let missingFiles: string[] = [];
+  const missingFiles: string[] = [];
   if (record) {
     const isTerminalStatus = ["Published", "Rejected", "Withdrawn"].includes(record.status);
     const timeElapsed = new Date().getTime() - new Date(record.submittedAt).getTime();
     const beyondGracePeriod = record.status !== "Received" || timeElapsed > 15 * 60 * 1000;
-    
+
     if (!isTerminalStatus) {
-      if (!record.episodeCount && (record.manuscriptUploadFailed || (!record.manuscriptUrl && beyondGracePeriod))) {
+      if (
+        !record.episodeCount &&
+        (record.manuscriptUploadFailed || (!record.manuscriptUrl && beyondGracePeriod))
+      ) {
         missingFiles.push("manuscript");
       }
       if (record.episodes) {
-        record.episodes.forEach(ep => {
+        record.episodes.forEach((ep) => {
           if (ep.upload_failed === true) {
             missingFiles.push(`Episode ${ep.episode_number}`);
           }
@@ -1106,37 +1353,46 @@ export default function TrackPage() {
   }, [record?.estimatedPublishAt]);
 
   const isStatusEligible = record ? SHOW_COUNTDOWN_STATUSES.includes(record.status) : false;
-  const showOptimisticReveal = isStatusEligible && isOptimisticPast && !!record?.resolvedPublishedUrl;
+  const showOptimisticReveal =
+    isStatusEligible && isOptimisticPast && !!record?.resolvedPublishedUrl;
 
   const { displayRecord, isOptimisticallyPublished } = useMemo(() => {
     if (!record) return { displayRecord: null, isOptimisticallyPublished: false };
     if (!showOptimisticReveal) return { displayRecord: record, isOptimisticallyPublished: false };
 
     if (record.novelStatus === "Ongoing" && record.episodes) {
-       let virtuallyPublishedCount = 0;
-       const virtualEps = record.episodes.map(ep => {
-         if (ep.published === false && ep.upload_failed === false && !!ep.drive_url) {
-           virtuallyPublishedCount++;
-           return { ...ep, published: true };
-         }
-         return ep;
-       });
-       
-       if (virtuallyPublishedCount > 0) {
-           return { displayRecord: { ...record, episodes: virtualEps }, isOptimisticallyPublished: true }; 
-       }
-       return { displayRecord: record, isOptimisticallyPublished: false };
+      let virtuallyPublishedCount = 0;
+      const virtualEps = record.episodes.map((ep) => {
+        if (ep.published === false && ep.upload_failed === false && !!ep.drive_url) {
+          virtuallyPublishedCount++;
+          return { ...ep, published: true };
+        }
+        return ep;
+      });
+
+      if (virtuallyPublishedCount > 0) {
+        return {
+          displayRecord: { ...record, episodes: virtualEps },
+          isOptimisticallyPublished: true,
+        };
+      }
+      return { displayRecord: record, isOptimisticallyPublished: false };
     }
-    
+
     // For Complete novels
     return { displayRecord: record, isOptimisticallyPublished: true };
   }, [record, showOptimisticReveal]);
 
+  // Derive active editorial note and filter out stale file requests on approved/published submissions
+  const rawNote = record?.note?.trim();
+  const isStale = record && rawNote ? isStaleActionNote(rawNote, record.status) : false;
+  const activeEditorialNote = rawNote && !isStale ? rawNote : null;
+
   return (
     <div>
-      <SEO 
-        title="Track Your Novel Submission | Urdu Novel Bank" 
-        description="Check the status of your submitted Urdu novel. Enter your tracking ID to see real-time updates on our review and publication process." 
+      <SEO
+        title="Track Your Novel Submission | Urdu Novel Bank"
+        description="Check the status of your submitted Urdu novel. Enter your tracking ID to see real-time updates on our review and publication process."
       />
       <PageHero
         eyebrow="Submission"
@@ -1204,7 +1460,11 @@ export default function TrackPage() {
               </div>
               <div className="sm:col-span-2">
                 <Button type="submit" disabled={loading}>
-                  {loading ? <Loader2 className="size-4 animate-spin" /> : <Search className="size-4" />}
+                  {loading ? (
+                    <Loader2 className="size-4 animate-spin" />
+                  ) : (
+                    <Search className="size-4" />
+                  )}
                   {loading ? "Checking…" : "Track Submission"}
                 </Button>
               </div>
@@ -1223,12 +1483,19 @@ export default function TrackPage() {
                 {/* Header — always shown */}
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
-                    <h2 id="novel-title" className="font-display text-xl font-semibold break-words [word-break:break-word]">{record.novelTitle}</h2>
+                    <h2
+                      id="novel-title"
+                      className="font-display text-xl font-semibold break-words [word-break:break-word]"
+                    >
+                      {record.novelTitle}
+                    </h2>
                     <p className="text-sm text-muted-foreground break-words [word-break:break-word]">
                       {record.penName} · {record.genre}
                     </p>
                   </div>
-                  <span className={`rounded-full px-3 py-1 text-xs font-medium ${statusColors[record.status] ?? "bg-muted text-muted-foreground"}`}>
+                  <span
+                    className={`rounded-full px-3 py-1 text-xs font-medium ${statusColors[record.status] ?? "bg-muted text-muted-foreground"}`}
+                  >
                     {record.status}
                   </span>
                 </div>
@@ -1237,7 +1504,9 @@ export default function TrackPage() {
                 <dl className="mt-5 grid gap-4 border-t border-border pt-5 text-sm sm:grid-cols-3">
                   <div>
                     <dt className="text-xs text-muted-foreground uppercase">Submission ID</dt>
-                    <dd className="mt-1 font-medium break-words [word-break:break-word]">{record.submissionId}</dd>
+                    <dd className="mt-1 font-medium break-words [word-break:break-word]">
+                      {record.submissionId}
+                    </dd>
                   </div>
                   <div>
                     <dt className="text-xs text-muted-foreground uppercase">Submitted</dt>
@@ -1251,23 +1520,68 @@ export default function TrackPage() {
 
                 {/* ── Status-specific content ── */}
 
-                {record.episodes && record.episodes.length > 0 && (
-                  <div className="mt-6 rounded-xl border border-border bg-muted/30 p-4 sm:p-5 text-left">
-                    <p className="font-semibold text-sm mb-3">
-                      Episodes: {record.episodes.filter((e: any) => e.upload_failed === false && e.drive_url).length} of {record.episodeCount} submitted
-                    </p>
-                    <div className="flex flex-wrap gap-3">
-                      {record.episodes.map((ep: any) => (
-                        <div key={ep.episode_number} className={`flex items-center gap-1.5 text-sm ${ep.upload_failed === true ? 'text-destructive' : (ep.upload_failed === false && ep.drive_url ? 'text-green-600' : 'text-muted-foreground')}`}>
-                          {ep.upload_failed === true ? <XCircle className="size-4 shrink-0" /> : (ep.upload_failed === false && ep.drive_url ? <CheckCircle2 className="size-4 shrink-0" /> : <Loader2 className="size-4 shrink-0 animate-spin" />)}
-                          <span className={ep.upload_failed === true ? "line-through opacity-70" : ""}>Episode {ep.episode_number}</span>
-                          {ep.upload_failed === true && <span className="text-xs ml-1 no-underline opacity-100">(failed)</span>}
-                          {ep.upload_failed === null && <span className="text-xs ml-1 no-underline opacity-100">(pending)</span>}
-                        </div>
-                      ))}
-                    </div>
-                  </div>
+                {/* ── Editorial Messages & Status Alerts (Placed at the top of the card) ── */}
+
+                {/* Action Required — attention card + response form (top of card) */}
+                {record.status === "Action Required" && (
+                  <ActionRequiredSection
+                    record={record}
+                    submissionCode={submissionId}
+                    email={email}
+                    onResponseSent={() => setRecord((r) => (r ? { ...r, hasResponse: true } : r))}
+                  />
                 )}
+
+                {/* Rejected — rejection card (replaces progress timeline, top of card) */}
+                {displayRecord?.status === "Rejected" && <RejectedCard record={displayRecord} />}
+
+                {/* Editorial Update — active non-stale admin note shown prominently for non-ActionRequired / non-Rejected submissions */}
+                {record.status !== "Action Required" &&
+                  record.status !== "Rejected" &&
+                  activeEditorialNote &&
+                  (POST_APPROVAL_STATUSES.includes(record.status) ? (
+                    <div className="mt-6 rounded-xl border border-emerald-300/70 bg-emerald-50/70 dark:border-emerald-800/60 dark:bg-emerald-950/30 p-4 sm:p-5 shadow-2xs">
+                      <div className="flex items-start gap-3.5">
+                        <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-400">
+                          <MessageSquare className="h-4 w-4" />
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center gap-2">
+                            <h3 className="font-semibold text-emerald-950 dark:text-emerald-200 text-sm sm:text-base">
+                              Editorial Update
+                            </h3>
+                            <span className="rounded-full bg-emerald-100 dark:bg-emerald-900/60 px-2 py-0.5 text-[11px] font-medium text-emerald-800 dark:text-emerald-300">
+                              From Editorial Team
+                            </span>
+                          </div>
+                          <p className="mt-2 text-sm text-emerald-950/90 dark:text-emerald-200/90 leading-relaxed whitespace-pre-wrap break-words [word-break:break-word]">
+                            {activeEditorialNote}
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="mt-6 rounded-xl border border-primary/25 bg-primary/5 p-4 sm:p-5 shadow-2xs">
+                      <div className="flex items-start gap-3.5">
+                        <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
+                          <MessageSquare className="h-4 w-4" />
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center gap-2">
+                            <h3 className="font-semibold text-foreground text-sm sm:text-base">
+                              Editorial Update
+                            </h3>
+                            <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-medium text-primary">
+                              From Editorial Team
+                            </span>
+                          </div>
+                          <p className="mt-2 text-sm text-muted-foreground leading-relaxed whitespace-pre-wrap break-words [word-break:break-word]">
+                            {activeEditorialNote}
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
 
                 {/* Missing File Warning (shows across all statuses if files failed) */}
                 {missingFiles.length > 0 && (
@@ -1286,43 +1600,79 @@ export default function TrackPage() {
                   </div>
                 )}
 
+                {record.episodes && record.episodes.length > 0 && (
+                  <div className="mt-6 rounded-xl border border-border bg-muted/30 p-4 sm:p-5 text-left">
+                    <p className="font-semibold text-sm mb-3">
+                      Episodes:{" "}
+                      {
+                        record.episodes.filter((e: any) => e.upload_failed === false && e.drive_url)
+                          .length
+                      }{" "}
+                      of {record.episodeCount} submitted
+                    </p>
+                    <div className="flex flex-wrap gap-3">
+                      {record.episodes.map((ep: any) => (
+                        <div
+                          key={ep.episode_number}
+                          className={`flex items-center gap-1.5 text-sm ${ep.upload_failed === true ? "text-destructive" : ep.upload_failed === false && ep.drive_url ? "text-green-600" : "text-muted-foreground"}`}
+                        >
+                          {ep.upload_failed === true ? (
+                            <XCircle className="size-4 shrink-0" />
+                          ) : ep.upload_failed === false && ep.drive_url ? (
+                            <CheckCircle2 className="size-4 shrink-0" />
+                          ) : (
+                            <Loader2 className="size-4 shrink-0 animate-spin" />
+                          )}
+                          <span
+                            className={ep.upload_failed === true ? "line-through opacity-70" : ""}
+                          >
+                            Episode {ep.episode_number}
+                          </span>
+                          {ep.upload_failed === true && (
+                            <span className="text-xs ml-1 no-underline opacity-100">(failed)</span>
+                          )}
+                          {ep.upload_failed === null && (
+                            <span className="text-xs ml-1 no-underline opacity-100">(pending)</span>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
                 {/* Published — celebration card (replaces progress timeline if status is Published, or shown alongside timeline if only episodes are published) */}
-                {displayRecord && (displayRecord.status === "Published" || (displayRecord.novelStatus === "Ongoing" && displayRecord.episodes?.some(ep => ep.published)) || (isOptimisticallyPublished && displayRecord.novelStatus !== "Ongoing")) && (
-                  <PublishedCard record={displayRecord} />
-                )}
-
-                {/* Rejected — rejection card (replaces progress timeline) */}
-                {displayRecord?.status === "Rejected" && <RejectedCard record={displayRecord} />}
-
-                {/* Action Required — attention card + response form (shown above timeline) */}
-                {record.status === "Action Required" && (
-                  <ActionRequiredSection
-                    record={record}
-                    submissionCode={submissionId}
-                    email={email}
-                    onResponseSent={() =>
-                      setRecord((r) => (r ? { ...r, hasResponse: true } : r))
-                    }
-                  />
-                )}
+                {displayRecord &&
+                  (displayRecord.status === "Published" ||
+                    (displayRecord.novelStatus === "Ongoing" &&
+                      displayRecord.episodes?.some((ep) => ep.published)) ||
+                    (isOptimisticallyPublished && displayRecord.novelStatus !== "Ongoing")) && (
+                    <PublishedCard record={displayRecord} />
+                  )}
 
                 {/* Add New Episodes (Ongoing novels only) */}
-                {record.novelStatus === 'Ongoing' && !isSpecialStatus && record.status !== 'Withdrawn' && !record.isCompleted && (
-                  <AddNewEpisodesSection
-                    record={record}
-                    submissionCode={submissionId}
-                    email={email}
-                    onEpisodesAdded={() => {
-                      // Refresh the record
-                      loadDetail(submissionId, email);
-                    }}
-                  />
-                )}
+                {record.novelStatus === "Ongoing" &&
+                  !isSpecialStatus &&
+                  record.status !== "Withdrawn" &&
+                  !record.isCompleted && (
+                    <AddNewEpisodesSection
+                      record={record}
+                      submissionCode={submissionId}
+                      email={email}
+                      onEpisodesAdded={() => {
+                        // Refresh the record
+                        loadDetail(submissionId, email);
+                      }}
+                    />
+                  )}
 
                 {/* Countdown display */}
-                {displayRecord?.estimatedPublishAt && SHOW_COUNTDOWN_STATUSES.includes(displayRecord.status) && (
-                  <PublishCountdown estimatedPublishAt={displayRecord.estimatedPublishAt} hideOnPast={isOptimisticallyPublished} />
-                )}
+                {displayRecord?.estimatedPublishAt &&
+                  SHOW_COUNTDOWN_STATUSES.includes(displayRecord.status) && (
+                    <PublishCountdown
+                      estimatedPublishAt={displayRecord.estimatedPublishAt}
+                      hideOnPast={isOptimisticallyPublished}
+                    />
+                  )}
 
                 {/* Progress timeline — shown for all non-terminal statuses */}
                 {!isSpecialStatus && record.status !== "Withdrawn" && (
@@ -1334,19 +1684,15 @@ export default function TrackPage() {
                   <div className="mt-6 border-t border-border pt-5">
                     <p className="text-sm text-muted-foreground">
                       This submission has been withdrawn.{" "}
-                      <Link to="/contact" className="text-primary hover:underline underline-offset-2">
+                      <Link
+                        to="/contact"
+                        className="text-primary hover:underline underline-offset-2"
+                      >
                         Contact us
                       </Link>{" "}
                       if you have questions.
                     </p>
                   </div>
-                )}
-
-                {/* General admin note — shown for all non-special statuses (under progress timeline) */}
-                {record.note && !isSpecialStatus && (
-                  <p className="mt-5 rounded-lg bg-primary/5 p-4 text-sm text-muted-foreground whitespace-pre-wrap">
-                    {record.note}
-                  </p>
                 )}
               </div>
             )}
@@ -1372,7 +1718,11 @@ export default function TrackPage() {
                 />
               </div>
               <Button type="submit" className="w-full sm:w-auto" disabled={listLoading}>
-                {listLoading ? <Loader2 className="size-4 animate-spin" /> : <Search className="size-4" />}
+                {listLoading ? (
+                  <Loader2 className="size-4 animate-spin" />
+                ) : (
+                  <Search className="size-4" />
+                )}
                 {listLoading ? "Searching…" : "Find My Novels"}
               </Button>
             </form>
@@ -1392,12 +1742,10 @@ export default function TrackPage() {
                     <h2 className="font-display text-2xl font-semibold text-foreground mb-2">
                       Welcome, {submissionsList[0]?.full_name}
                     </h2>
-                    <p className="text-muted-foreground text-sm">
-                      Here are all your submissions.
-                    </p>
+                    <p className="text-muted-foreground text-sm">Here are all your submissions.</p>
                   </div>
                 )}
-                
+
                 <div className="text-left">
                   <h3 className="font-semibold text-lg text-foreground">
                     Total Submissions ({submissionsList.length})
@@ -1407,7 +1755,8 @@ export default function TrackPage() {
                   <div className="rounded-xl border border-dashed border-border p-8 text-center bg-card">
                     <BookOpen className="mx-auto h-8 w-8 text-muted-foreground/50 mb-2" />
                     <p className="text-muted-foreground text-sm">
-                      No submissions found for this email. Double check the spelling, or submit your first novel.
+                      No submissions found for this email. Double check the spelling, or submit your
+                      first novel.
                     </p>
                   </div>
                 ) : (
@@ -1423,7 +1772,9 @@ export default function TrackPage() {
                             <h4 className="font-semibold group-hover:text-primary transition-colors line-clamp-2 leading-snug break-words [word-break:break-word]">
                               {sub.novel_title}
                             </h4>
-                            <span className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-medium ${statusColors[sub.current_status] ?? "bg-muted text-muted-foreground"}`}>
+                            <span
+                              className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-medium ${statusColors[sub.current_status] ?? "bg-muted text-muted-foreground"}`}
+                            >
                               {sub.current_status}
                             </span>
                           </div>
@@ -1437,9 +1788,13 @@ export default function TrackPage() {
                           </div>
 
                           {/* Countdown display (list view) */}
-                          {sub.estimated_publish_at && SHOW_COUNTDOWN_STATUSES.includes(sub.current_status) && (
-                            <PublishCountdown estimatedPublishAt={sub.estimated_publish_at} isSmall={true} />
-                          )}
+                          {sub.estimated_publish_at &&
+                            SHOW_COUNTDOWN_STATUSES.includes(sub.current_status) && (
+                              <PublishCountdown
+                                estimatedPublishAt={sub.estimated_publish_at}
+                                isSmall={true}
+                              />
+                            )}
                         </div>
 
                         <div className="mt-4 pt-3 border-t border-border/50 flex flex-wrap justify-between items-center gap-2 text-xs">
