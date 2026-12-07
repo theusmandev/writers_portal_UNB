@@ -83,7 +83,12 @@ const statusColors: Record<string, string> = {
 const SPECIAL_STATUSES = ["Published", "Rejected"] as const;
 
 /** Statuses indicating a submission has moved past initial screening and editorial corrections */
-const POST_APPROVAL_STATUSES = ["Approved", "Formatting", "Scheduled for Publication", "Published"];
+const POST_APPROVAL_STATUSES = [
+  "Approved",
+  "Formatting",
+  "Scheduled for Publication",
+  "Published",
+];
 
 /**
  * Checks whether an admin/editorial note contains a file/format request or correction
