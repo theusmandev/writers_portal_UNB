@@ -98,7 +98,7 @@ const STATIC_ROUTES = [
         <ul>
           <li><a href="/submit">Submit Your Novel</a> — Send your Urdu novel manuscript for editorial review.</li>
           <li><a href="/track">Track Submission</a> — Check live editorial status with your Submission Code.</li>
-          <li><a href="/handbook">Official Writer's Handbook</a> — Illustrated 16-chapter Urdu PDF guide and online reader.</li>
+          <li><a href="/handbook">Official Writer's Handbook</a> — Illustrated 17-chapter Urdu PDF guide and online reader.</li>
           <li><a href="/guidelines">Submission Guidelines</a> — Length, language, format, and content standards.</li>
           <li><a href="/process">Publication Process</a> — Editorial timeline and steps from submission to release.</li>
           <li><a href="/timeline">Publishing Timeline</a> — Expected turnaround times.</li>
@@ -324,17 +324,18 @@ const STATIC_ROUTES = [
     path: "/handbook",
     title: "Official Writer's Handbook — Illustrated Urdu PDF Guide | Urdu Novel Bank",
     description:
-      "Read online or download our official 16-chapter illustrated Urdu Writer's Handbook. Learn every step from novel submission and live tracking to 9 publication stages and official emails.",
+      "Read online or download our official 17-chapter illustrated Urdu Writer's Handbook (24 visual guides). Learn every step from novel submission and live tracking to 9 publication stages, monthly spotlights, and official emails.",
     changefreq: "monthly",
     priority: "0.8",
     fallbackHtml: `
       <article>
         <h1>Official Writer's Handbook — Illustrated Urdu PDF Guide</h1>
         <p dir="rtl" lang="ur">آفیشل رائٹر ہینڈ بک — ناول جمع کروانے سے اشاعت تک مکمل تصویری رہنمائی</p>
-        <p>Read online or download the free 16-chapter, 23-screenshot illustrated Urdu handbook for Urdu Novel Bank writers.</p>
-        <h2>What's Inside — 16 Illustrated Chapters</h2>
+        <p>Read online or download the free 17-chapter, 24-visual-guide illustrated Urdu handbook for Urdu Novel Bank writers.</p>
+        <h2>What's Inside — 17-Chapter Overview</h2>
         <ol dir="rtl" lang="ur">
           <li>خوش آمدید</li>
+          <li>ہم نے یہ پورٹل کیوں بنایا؟</li>
           <li>پورٹل کے صفحات</li>
           <li>جمع کروانے سے پہلے تیاری</li>
           <li>ناول جمع کروانے کا مرحلہ وار طریقہ</li>
@@ -359,7 +360,7 @@ const STATIC_ROUTES = [
       "@type": "WebPage",
       name: "Official Writer's Handbook — Urdu Novel Bank",
       description:
-        "Read online or download our official 16-chapter illustrated Urdu Writer's Handbook covering submission, live tracking, 9 publication stages, and official emails.",
+        "Read online or download our official 17-chapter illustrated Urdu Writer's Handbook with 24 visual guides covering submission, live tracking, 9 publication stages, spotlights, and official emails.",
       url: `${BASE_URL}/handbook`,
       mainEntity: {
         "@type": "DigitalDocument",

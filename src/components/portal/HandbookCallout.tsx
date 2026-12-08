@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import { ArrowRight, BookOpen } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { FadeIn } from "@/components/portal/FadeIn";
+import { HANDBOOK_CONFIG } from "@/config/handbook";
 
 export function HandbookCallout({ className = "mb-8" }: { className?: string }) {
   return (
@@ -13,9 +14,15 @@ export function HandbookCallout({ className = "mb-8" }: { className?: string }) 
           <div className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-primary/20 bg-primary/15 text-primary">
             <BookOpen className="size-4" />
           </div>
-          <p dir="rtl" className="urdu text-base sm:text-lg text-foreground leading-relaxed">
-            مکمل تصویری رہنمائی کے لیے آفیشل رائٹر ہینڈ بک پڑھیں یا ڈاؤن لوڈ کریں
-          </p>
+          <div className="min-w-0 space-y-0.5">
+            <p dir="rtl" className="urdu text-base sm:text-lg text-foreground leading-[2.1]">
+              مکمل تصویری رہنمائی کے لیے آفیشل رائٹر ہینڈ بک پڑھیں یا ڈاؤن لوڈ کریں
+            </p>
+            <p className="text-xs text-muted-foreground">
+              {HANDBOOK_CONFIG.chaptersCount} Chapters &middot; {HANDBOOK_CONFIG.visualGuidesCount}{" "}
+              Visual Guides &middot; Free Urdu PDF
+            </p>
+          </div>
         </div>
         <Button
           asChild

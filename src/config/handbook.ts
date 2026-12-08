@@ -4,6 +4,10 @@ export interface HandbookConfig {
   subtitleUr: string;
   edition: string;
   editionUr: string;
+  chaptersCount: number;
+  chaptersCountUr: string;
+  visualGuidesCount: number;
+  visualGuidesCountUr: string;
   fileName: string;
   pdfUrl: string;
   googleDriveFileId: string;
@@ -17,7 +21,8 @@ export interface HandbookLinks {
 }
 
 export interface HandbookChapter {
-  numberUr: string;
+  num: number;
+  numUr: string;
   titleUr: string;
   summaryUr: string;
 }
@@ -27,10 +32,15 @@ export interface HandbookChapter {
  *  OFFICIAL WRITER'S HANDBOOK — SINGLE SOURCE OF TRUTH
  * ============================================================================
  *
+ *  Synced with `docs/UNB_Writer_Handbook_Illustrated.docx`
+ *  (17 chapters · 24 inline figures/visual guides · Edition 1.0 — December 2026)
+ *
  *  HOW TO UPDATE OR SWITCH PDF HOSTING (1-LINE EDIT):
- *  - Option A (Local PDF):      Drop file into `public/docs/UNB_Writer_Handbook_Illustrated.pdf`
- *                               and keep `pdfUrl` below as `"/docs/UNB_Writer_Handbook_Illustrated.pdf"`.
- *  - Option B (WordPress/CDN):  Replace `pdfUrl` below with your direct HTTPS PDF link.
+ *  - Option A (Local PDF):      Drop file into `public/docs/UNB_Writer_Handbook_Illustrated.pdf`,
+ *                               set `googleDriveFileId` to `""`, and keep `pdfUrl` below as
+ *                               `"/docs/UNB_Writer_Handbook_Illustrated.pdf"`.
+ *  - Option B (WordPress/CDN):  Set `googleDriveFileId` to `""` and replace `pdfUrl` below with
+ *                               your direct HTTPS PDF link.
  *  - Option C (Google Drive):   Paste your Drive File ID or Drive share link into
  *                               `googleDriveFileId` below (ensure link sharing is enabled).
  */
@@ -40,6 +50,10 @@ export const HANDBOOK_CONFIG: HandbookConfig = {
   subtitleUr: "رائٹر ہینڈ بک — ناول جمع کروانے سے اشاعت تک مکمل تصویری رہنمائی",
   edition: "Edition 1.0 — December 2026",
   editionUr: "ایڈیشن 1.0 — دسمبر 2026",
+  chaptersCount: 17,
+  chaptersCountUr: "۱۷",
+  visualGuidesCount: 24,
+  visualGuidesCountUr: "۲۴",
   fileName: "UNB_Writer_Handbook_Illustrated.pdf",
   pdfUrl: "/docs/UNB_Writer_Handbook_Illustrated.pdf",
   googleDriveFileId: "14Bkg68qEV2-ltT2hhmlp7yFS_sdVfUhP",
@@ -96,89 +110,118 @@ export function getHandbookDownloadProps(openInNewTab = false) {
   return {
     href: downloadUrl,
     download: fileName,
-    ...(isExternal ? { target: "_blank" as const, rel: "noopener noreferrer" } : {}),
+    rel: "noopener noreferrer",
+    ...(isExternal ? { target: "_blank" as const } : {}),
   };
 }
 
 export const HANDBOOK_CHAPTERS: HandbookChapter[] = [
   {
-    numberUr: "۱",
-    titleUr: "۱۔ خوش آمدید",
-    summaryUr: "اردو ناول بینک رائٹرز پورٹل کا تعارف، سہولیات اور مصنفین کے لیے اہم نکات۔",
+    num: 1,
+    numUr: "۱",
+    titleUr: "خوش آمدید",
+    summaryUr: "اُردو ناول بینک رائٹر پورٹل کا تعارف، بنیادی سہولیات اور شفاف نظام کا جائزہ۔",
   },
   {
-    numberUr: "۲",
-    titleUr: "۲۔ پورٹل کے صفحات",
-    summaryUr: "ہوم پیج، مینو بار، ٹریکنگ، سبمیشن اور فوری مدد کے بٹنوں کا تصویری نقشہ۔",
+    num: 2,
+    numUr: "۲",
+    titleUr: "ہم نے یہ پورٹل کیوں بنایا؟",
+    summaryUr: "ای میل کے بجائے منظم پورٹل کی ضرورت، مصنفین کا اعتماد اور ہمارے مستقبل کے اہداف۔",
   },
   {
-    numberUr: "۳",
-    titleUr: "۳۔ جمع کروانے سے پہلے تیاری",
-    summaryUr: "مسودے کی درست ترتیب، عنوان، صنف اور خلاصہ تیار کرنے کے ضروری اصول۔",
+    num: 3,
+    numUr: "۳",
+    titleUr: "پورٹل کے صفحات",
+    summaryUr: "ہوم، رائٹرز ڈائریکٹری، اسپاٹ لائٹس، ٹریکنگ، سبمیشن فارم اور مدد کے صفحات کا نقشہ۔",
   },
   {
-    numberUr: "۴",
-    titleUr: "۴۔ ناول جمع کروانے کا مرحلہ وار طریقہ",
-    summaryUr: "مصنف کی معلومات، ناول فارم، آٹو فل سہولت اور فائل اپلوڈ کی مکمل رہنمائی۔",
+    num: 4,
+    numUr: "۴",
+    titleUr: "جمع کروانے سے پہلے تیاری",
+    summaryUr: "مسودے کی ترتیب، یونی کوڈ اُردو فونٹ، عنوان، صنف اور خلاصے کی پیشگی تیاری۔",
   },
   {
-    numberUr: "۵",
-    titleUr: "۵۔ فائل فارمیٹس اور تکنیکی ہدایات",
-    summaryUr: "یونیکوڈ اردو، Word/PDF فائلیں، فائل سائز اور کور امیج کی معیاری شرائط۔",
+    num: 5,
+    numUr: "۵",
+    titleUr: "ناول جمع کروانے کا مرحلہ وار طریقہ",
+    summaryUr: "مصنف کی معلومات، Auto-fill سہولت، ناول فارم اور مسودہ و کور اپلوڈ کرنے کا طریقہ۔",
   },
   {
-    numberUr: "۶",
-    titleUr: "۶۔ قسط وار (Ongoing) ناول",
-    summaryUr: "سلسلہ وار ناول جمع کروانے اور بعد میں نئی اقساط شامل کرنے کا آسان طریقہ۔",
+    num: 6,
+    numUr: "۶",
+    titleUr: "فائل فارمیٹس اور تکنیکی ہدایات",
+    summaryUr: "یونی کوڈ .docx اور .txt فائلیں، 25 MB حد، فائل کا نام اور Spam فولڈر کی احتیاط۔",
   },
   {
-    numberUr: "۷",
-    titleUr: "۷۔ Submission ID اور لائیو ٹریکنگ",
-    summaryUr: "منفرد ٹریکنگ کوڈ اور ای میل کے ذریعے اپنے تمام ناولز کا سٹیٹس دیکھیں۔",
+    num: 7,
+    numUr: "۷",
+    titleUr: "قسط وار (Ongoing) ناول",
+    summaryUr:
+      "کم از کم 3 الگ اقساط کی شرط اور Track صفحے سے Add New Episodes کے ذریعے نئی اقساط بھیجنا۔",
   },
   {
-    numberUr: "۸",
-    titleUr: "۸۔ اشاعت کے 9 مراحل",
-    summaryUr: "سبمیشن سے لے کر شیڈولنگ (تاریخِ اشاعت) اور لائیو اشاعت تک تمام ۹ مراحل۔",
+    num: 8,
+    numUr: "۸",
+    titleUr: "Submission ID اور لائیو ٹریکنگ",
+    summaryUr: "منفرد آئی ڈی محفوظ کرنا اور ای میل یا کوڈ سے اپنے تمام ناولز ایک ساتھ ٹریک کرنا۔",
   },
   {
-    numberUr: "۹",
-    titleUr: '۹۔ اگر سٹیٹس "Action Required" ہو جائے',
-    summaryUr: "ادارتی ٹیم کے پیغام کو دیکھنے اور ٹریکنگ صفحے سے جواب بھیجنے کا طریقہ۔",
+    num: 9,
+    numUr: "۹",
+    titleUr: "اشاعت کے 9 مراحل",
+    summaryUr:
+      "سبمیشن سے جائزے، شیڈولنگ (Scheduled for Publication) اور لائیو اشاعت تک تمام ۹ مراحل و مدت۔",
   },
   {
-    numberUr: "۱۰",
-    titleUr: "۱۰۔ ای میل اطلاعات",
-    summaryUr: "سبمیشن سے تکمیل تک پورٹل کی جانب سے موصول ہونے والی ۱۰ آفیشل ای میلز کے نمونے۔",
+    num: 10,
+    numUr: "۱۰",
+    titleUr: 'اگر سٹیٹس "Action Required" ہو جائے',
+    summaryUr:
+      "ادارتی ٹیم کی اصلاحی ہدایات دیکھنے اور Track صفحے یا ای میل سے جواب بھیجنے کا طریقہ۔",
   },
   {
-    numberUr: "۱۱",
-    titleUr: "۱۱۔ اشاعت کے بعد: آپ کی ڈیجیٹل پہچان",
-    summaryUr: "رائٹرز ڈائریکٹری، مصنف پروفائل کارڈ اور Monthly Writer Spotlights کی تفصیلات۔",
+    num: 11,
+    numUr: "۱۱",
+    titleUr: "ای میل اطلاعات",
+    summaryUr: "سبمیشن کی تصدیق سے اشاعت اور تکمیل تک موصول ہونے والی ۱۰ آفیشل ای میلز کی تفصیل۔",
   },
   {
-    numberUr: "۱۲",
-    titleUr: "۱۲۔ مواد کے اصول",
-    summaryUr: "معیاری تحریر، کاپی رائٹ کی پابندی اور مسترد ہونے کی عام وجوہات سے بچاؤ۔",
+    num: 12,
+    numUr: "۱۲",
+    titleUr: "اشاعت کے بعد: آپ کی ڈیجیٹل پہچان",
+    summaryUr:
+      "رائٹرز ڈائریکٹری، ماہانہ اسپاٹ لائٹ (Initial Push)، گوگل پہچان اور واٹس ایپ کمیونٹی شیئرنگ۔",
   },
   {
-    numberUr: "۱۳",
-    titleUr: "۱۳۔ حقوق اور پالیسی",
-    summaryUr: "مصنفین کے مکمل حقوقِ ملکیت (Copyright) اور غیر خصوصی اشاعتی اجازت نامہ۔",
+    num: 13,
+    numUr: "۱۳",
+    titleUr: "مواد کے اصول",
+    summaryUr:
+      "اصل اُردو تحریر، سرقہ و AI مواد کی ممانعت، اخلاقی حدود اور مسترد ہونے کی وجوہات سے بچاؤ۔",
   },
   {
-    numberUr: "۱۴",
-    titleUr: "۱۴۔ عام سوالات",
-    summaryUr: "اشاعت کے وقت، فیس، اقساط اور ترمیم سے متعلق کثرت سے پوچھے جانے والے سوالات۔",
+    num: 14,
+    numUr: "۱۴",
+    titleUr: "حقوق اور پالیسی",
+    summaryUr: "کاپی رائٹ کا مکمل حقِ ملکیت، غیر خصوصی اشاعتی اجازت نامہ اور پورٹل کی ذمہ داریاں۔",
   },
   {
-    numberUr: "۱۵",
-    titleUr: "۱۵۔ رابطہ اور معاونت",
-    summaryUr: "آفیشل ای میل، انسٹاگرام اور پورٹل پر فوری رابطے کے تمام مستند ذرائع۔",
+    num: 15,
+    numUr: "۱۵",
+    titleUr: "عام سوالات",
+    summaryUr:
+      "بغیر اکاؤنٹ سبمیشن، قسط وار ناول، متعدد ناولز اور فیس سے متعلق کثرت سے پوچھے گئے سوالات۔",
   },
   {
-    numberUr: "۱۶",
-    titleUr: "۱۶۔ جمع کروانے سے پہلے 30 سیکنڈ کی چیک لسٹ",
-    summaryUr: "بٹن دبانے سے پہلے مسودہ، خلاصہ اور رابطے کی درستگی جانچنے کی فوری فہرست۔",
+    num: 16,
+    numUr: "۱۶",
+    titleUr: "رابطہ اور معاونت",
+    summaryUr: "آفیشل ای میل، انسٹاگرام، ٹریکنگ، رائٹر پورٹل اور فوری مدد کے تمام مستند ذرائع۔",
+  },
+  {
+    num: 17,
+    numUr: "۱۷",
+    titleUr: "جمع کروانے سے پہلے 30 سیکنڈ کی چیک لسٹ",
+    summaryUr: "فارم بھیجنے سے قبل تحریر، فائل فارمیٹ، 3 اقساط، خلاصے اور رابطے کی آخری تصدیق۔",
   },
 ];

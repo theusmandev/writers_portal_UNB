@@ -188,7 +188,8 @@ export default function Index() {
                       {HANDBOOK_CONFIG.titleEn}
                     </span>
                     <span className="text-xs font-medium text-muted-foreground">
-                      16 Chapters &middot; 23 Labeled Screenshots &middot; Free Urdu Guide
+                      {HANDBOOK_CONFIG.chaptersCount} Chapters &middot;{" "}
+                      {HANDBOOK_CONFIG.visualGuidesCount} Visual Guides &middot; Free Urdu Guide
                     </span>
                   </div>
                   <p
