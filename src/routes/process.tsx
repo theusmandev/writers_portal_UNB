@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { PageHero } from "@/components/portal/PageHero";
+import { HandbookCallout } from "@/components/portal/HandbookCallout";
 import { processStages, timelineQualifier } from "@/data/content";
 import { FadeIn } from "@/components/portal/FadeIn";
 import { SEO } from "@/components/SEO";
@@ -8,9 +9,9 @@ import { SEO } from "@/components/SEO";
 export default function ProcessPage() {
   return (
     <div>
-      <SEO 
-        title="Publication Process — How It Works | Urdu Novel Bank" 
-        description="Discover how our publication process works. From initial submission to final publishing, learn about each step your Urdu novel takes to reach readers." 
+      <SEO
+        title="Publication Process — How It Works | Urdu Novel Bank"
+        description="Discover how our publication process works. From initial submission to final publishing, learn about each step your Urdu novel takes to reach readers."
       />
       <PageHero
         eyebrow="For Writers"
@@ -19,10 +20,9 @@ export default function ProcessPage() {
         description="Nothing about publishing with us is hidden. This is the exact journey your manuscript takes, and roughly how long each stage lasts."
       />
       <div className="mx-auto max-w-3xl px-5 py-16">
+        <HandbookCallout className="mb-8" />
         <FadeIn className="mb-8 rounded-xl border border-border bg-card/60 p-4 sm:p-5 shadow-soft">
-          <p className="text-sm leading-relaxed text-muted-foreground">
-            {timelineQualifier.en}
-          </p>
+          <p className="text-sm leading-relaxed text-muted-foreground">{timelineQualifier.en}</p>
           <p dir="rtl" className="urdu mt-2 text-base leading-loose text-muted-foreground">
             {timelineQualifier.ur}
           </p>

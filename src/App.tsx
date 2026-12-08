@@ -13,6 +13,7 @@ import { BackToTop } from "./components/portal/BackToTop";
 import Index from "./routes/index";
 import Process from "./routes/process";
 import Guidelines from "./routes/guidelines";
+import HandbookPage from "./routes/handbook";
 import Policy from "./routes/policy";
 import Timeline from "./routes/timeline";
 import Faq from "./routes/faq";
@@ -109,6 +110,7 @@ export default function App() {
             <Route path="/" element={<Index />} />
             <Route path="/process" element={<Process />} />
             <Route path="/guidelines" element={<Guidelines />} />
+            <Route path="/handbook" element={<HandbookPage />} />
             <Route path="/policy" element={<Policy />} />
             <Route path="/timeline" element={<Timeline />} />
             <Route path="/faq" element={<Faq />} />

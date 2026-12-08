@@ -1,5 +1,14 @@
 import { Link } from "react-router-dom";
-import { ArrowRight, BookOpen, FileText, ShieldCheck, Clock, Search, Star } from "lucide-react";
+import {
+  ArrowRight,
+  BookOpen,
+  FileText,
+  ShieldCheck,
+  Clock,
+  Search,
+  Star,
+  Download,
+} from "lucide-react";
 import { useEffect, useState } from "react";
 import { getPublicWriters, getSpotlightsList } from "@/services/portalApi";
 import type { PublicWriterRow } from "@/lib/supabase.types";
@@ -14,6 +23,7 @@ import { faqs, processStages, site } from "@/data/content";
 import { FadeIn } from "@/components/portal/FadeIn";
 import { SEO } from "@/components/SEO";
 import { TrustpilotPromo } from "@/components/portal/TrustpilotPromo";
+import { HANDBOOK_CONFIG, getHandbookDownloadProps } from "@/config/handbook";
 
 const steps = [
   {
@@ -163,6 +173,55 @@ export default function Index() {
             </div>
           </FadeIn>
         </div>
+
+        {/* ── Official Writer's Handbook Highlight Card ── */}
+        <FadeIn delayMs={150} className="mt-10">
+          <div className="rounded-2xl border border-amber-500/35 bg-gradient-to-br from-amber-500/10 via-card to-primary/5 p-6 sm:p-8 shadow-soft">
+            <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
+              <div className="flex items-start gap-4">
+                <div className="hidden sm:flex size-12 shrink-0 items-center justify-center rounded-xl border border-primary/20 bg-primary/10 text-primary shadow-sm">
+                  <BookOpen className="size-6" />
+                </div>
+                <div className="space-y-2">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="inline-flex items-center rounded-full border border-primary/25 bg-primary/10 px-2.5 py-0.5 text-[11px] font-semibold tracking-wider text-primary uppercase">
+                      {HANDBOOK_CONFIG.titleEn}
+                    </span>
+                    <span className="text-xs font-medium text-muted-foreground">
+                      16 Chapters &middot; 23 Labeled Screenshots &middot; Free Urdu Guide
+                    </span>
+                  </div>
+                  <p
+                    dir="rtl"
+                    className="urdu text-xl sm:text-2xl font-semibold text-foreground leading-relaxed"
+                  >
+                    {HANDBOOK_CONFIG.titleUr}
+                  </p>
+                  <p className="text-sm text-muted-foreground max-w-2xl leading-relaxed">
+                    New to Urdu Novel Bank? Explore our complete visual step-by-step handbook
+                    covering submission forms, live status tracking, all 9 publication stages, and
+                    official email updates.
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-3 shrink-0">
+                <Button asChild className="shadow-soft">
+                  <Link to="/handbook">
+                    <BookOpen className="mr-2 size-4" />
+                    Read Online
+                  </Link>
+                </Button>
+                <Button asChild variant="outline" className="bg-card">
+                  <a {...getHandbookDownloadProps()}>
+                    <Download className="mr-2 size-4" />
+                    Download PDF
+                  </a>
+                </Button>
+              </div>
+            </div>
+          </div>
+        </FadeIn>
       </section>
 
       <section>

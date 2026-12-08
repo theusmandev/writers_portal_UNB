@@ -98,6 +98,7 @@ const STATIC_ROUTES = [
         <ul>
           <li><a href="/submit">Submit Your Novel</a> — Send your Urdu novel manuscript for editorial review.</li>
           <li><a href="/track">Track Submission</a> — Check live editorial status with your Submission Code.</li>
+          <li><a href="/handbook">Official Writer's Handbook</a> — Illustrated 16-chapter Urdu PDF guide and online reader.</li>
           <li><a href="/guidelines">Submission Guidelines</a> — Length, language, format, and content standards.</li>
           <li><a href="/process">Publication Process</a> — Editorial timeline and steps from submission to release.</li>
           <li><a href="/timeline">Publishing Timeline</a> — Expected turnaround times.</li>
@@ -317,6 +318,57 @@ const STATIC_ROUTES = [
       description:
         "Essential formatting, novel length, language, and content standards for publishing Urdu novels with Urdu Novel Bank.",
       url: `${BASE_URL}/guidelines`,
+    },
+  },
+  {
+    path: "/handbook",
+    title: "Official Writer's Handbook — Illustrated Urdu PDF Guide | Urdu Novel Bank",
+    description:
+      "Read online or download our official 16-chapter illustrated Urdu Writer's Handbook. Learn every step from novel submission and live tracking to 9 publication stages and official emails.",
+    changefreq: "monthly",
+    priority: "0.8",
+    fallbackHtml: `
+      <article>
+        <h1>Official Writer's Handbook — Illustrated Urdu PDF Guide</h1>
+        <p dir="rtl" lang="ur">آفیشل رائٹر ہینڈ بک — ناول جمع کروانے سے اشاعت تک مکمل تصویری رہنمائی</p>
+        <p>Read online or download the free 16-chapter, 23-screenshot illustrated Urdu handbook for Urdu Novel Bank writers.</p>
+        <h2>What's Inside — 16 Illustrated Chapters</h2>
+        <ol dir="rtl" lang="ur">
+          <li>خوش آمدید</li>
+          <li>پورٹل کے صفحات</li>
+          <li>جمع کروانے سے پہلے تیاری</li>
+          <li>ناول جمع کروانے کا مرحلہ وار طریقہ</li>
+          <li>فائل فارمیٹس اور تکنیکی ہدایات</li>
+          <li>قسط وار (Ongoing) ناول</li>
+          <li>Submission ID اور لائیو ٹریکنگ</li>
+          <li>اشاعت کے 9 مراحل</li>
+          <li>اگر سٹیٹس Action Required ہو جائے</li>
+          <li>ای میل اطلاعات (۱۰ آفیشل ای میلز)</li>
+          <li>اشاعت کے بعد: آپ کی ڈیجیٹل پہچان</li>
+          <li>مواد کے اصول</li>
+          <li>حقوق اور پالیسی</li>
+          <li>عام سوالات</li>
+          <li>رابطہ اور معاونت</li>
+          <li>جمع کروانے سے پہلے 30 سیکنڈ کی چیک لسٹ</li>
+        </ol>
+        <p>Ready to send your manuscript? Visit <a href="/submit">Submit Your Novel</a> or check live status at <a href="/track">Track Submission</a>.</p>
+      </article>
+    `,
+    jsonLd: {
+      "@context": "https://schema.org",
+      "@type": "WebPage",
+      name: "Official Writer's Handbook — Urdu Novel Bank",
+      description:
+        "Read online or download our official 16-chapter illustrated Urdu Writer's Handbook covering submission, live tracking, 9 publication stages, and official emails.",
+      url: `${BASE_URL}/handbook`,
+      mainEntity: {
+        "@type": "DigitalDocument",
+        name: "Official Writer's Handbook",
+        alternateName: "آفیشل رائٹر ہینڈ بک (مکمل تصویری رہنما کتابچہ)",
+        inLanguage: ["ur", "en"],
+        encodingFormat: "application/pdf",
+        isAccessibleForFree: true,
+      },
     },
   },
   {

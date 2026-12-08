@@ -340,7 +340,8 @@ function handleSendEmail(body) {
         bodyUrdu: 'براہِ کرم اپنی سبمیشن آئی ڈی محفوظ کریں، آپ اپنی تحریر کی صورتحال ٹریک کرنے کے لیے اسے استعمال کر سکتے ہیں۔',
         duaUrdu: 'دعا ہے کہ اللہ تعالیٰ آپ کے قلم کو مزید طاقت دے اور آپ کی یہ کہانی جلد ہی قارئین کے دلوں میں گھر کر جائے۔ آمین۔',
         ctaText: 'Track Your Submission',
-        ctaLink: trackLink
+        ctaLink: trackLink,
+        footerNote: `New to the portal? Read our Illustrated Urdu Writer's Handbook: <a href="${CONFIG.SITE_URL}/handbook" style="color:${CONFIG.BRAND_PRIMARY}; font-weight:bold; text-decoration:underline;">portal.urdunovelbanks.com/handbook</a>`
       });
       break;
     }
@@ -598,7 +599,7 @@ function nl2br(str) {
 }
 
 // ── EMAIL TEMPLATE BUILDER (v2 — mobile-first, social links, dua) ────
-function buildEmailTemplate({ heading, headingUrdu, body, bodyUrdu, duaUrdu, ctaText, ctaLink }) {
+function buildEmailTemplate({ heading, headingUrdu, body, bodyUrdu, duaUrdu, ctaText, ctaLink, footerNote }) {
   const socialBadge = (label, url, color) => `
     <a href="${url}" style="display:inline-block; margin:4px 6px; padding:8px 14px; background:#FFFCF5; border:1px solid #E8D9BE; border-radius:20px; color:${color}; text-decoration:none; font-size:12px; font-family: Georgia, 'Times New Roman', serif;">
       ${label}
@@ -686,6 +687,13 @@ function buildEmailTemplate({ heading, headingUrdu, body, bodyUrdu, duaUrdu, cta
         ${socialBadge('📌 Pinterest', CONFIG.SOCIAL.pinterest, CONFIG.BRAND_SECONDARY)}
         ${socialBadge('▶️ YouTube', CONFIG.SOCIAL.youtube, CONFIG.BRAND_SECONDARY)}
       </div>
+
+      ${footerNote ? `
+      <!-- Helper Footer Note -->
+      <div style="margin-top:20px; padding-top:16px; border-top:1px solid #E8D9BE; text-align:center; font-size:12.5px; color:#6B5842; line-height:1.6;">
+        ${footerNote}
+      </div>
+      ` : ''}
     </div>
 
     <!-- Footer -->

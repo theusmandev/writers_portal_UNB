@@ -5,10 +5,16 @@ import { Button } from "@/components/ui/button";
 import { site } from "@/data/content";
 import { BrandLogo } from "@/components/portal/BrandLogo";
 
+type NavChild = {
+  to: string;
+  label: string;
+  badge?: string;
+};
+
 type NavItem = {
   to?: string;
   label: string;
-  children?: { to: string; label: string }[];
+  children?: NavChild[];
 };
 
 const nav: NavItem[] = [
@@ -19,6 +25,7 @@ const nav: NavItem[] = [
   {
     label: "How it Works",
     children: [
+      { to: "/handbook", label: "Writer's Handbook", badge: "PDF" },
       { to: "/process", label: "Process" },
       { to: "/guidelines", label: "Guidelines" },
       { to: "/timeline", label: "Timeline" },
@@ -64,7 +71,7 @@ export function SiteHeader() {
                     {item.label}
                     <ChevronDown className="h-3.5 w-3.5 opacity-60 transition-transform group-hover:rotate-180" />
                   </button>
-                  <div className="pointer-events-none absolute left-0 top-full z-50 w-48 pt-1.5 opacity-0 transition-all duration-200 group-hover:pointer-events-auto group-hover:opacity-100 group-focus-within:pointer-events-auto group-focus-within:opacity-100">
+                  <div className="pointer-events-none absolute left-0 top-full z-50 w-56 pt-1.5 opacity-0 transition-all duration-200 group-hover:pointer-events-auto group-hover:opacity-100 group-focus-within:pointer-events-auto group-focus-within:opacity-100">
                     <div className="overflow-hidden rounded-md border border-border bg-background shadow-md">
                       <div className="flex flex-col py-1">
                         {item.children.map((child) => (
@@ -73,14 +80,19 @@ export function SiteHeader() {
                             to={child.to}
                             onClick={() => handleLinkClick(child.to)}
                             className={({ isActive }) =>
-                              `px-4 py-2 text-sm transition-colors ${
+                              `flex items-center justify-between gap-2 px-4 py-2 text-sm transition-colors ${
                                 isActive
                                   ? "bg-primary/10 text-primary font-medium"
                                   : "text-muted-foreground hover:bg-muted hover:text-foreground"
                               }`
                             }
                           >
-                            {child.label}
+                            <span>{child.label}</span>
+                            {child.badge && (
+                              <span className="rounded border border-primary/25 bg-primary/10 px-1.5 py-0.5 text-[10px] font-bold tracking-wide text-primary uppercase">
+                                {child.badge}
+                              </span>
+                            )}
                           </NavLink>
                         ))}
                       </div>
@@ -152,14 +164,29 @@ export function SiteHeader() {
                           to={child.to}
                           onClick={() => handleLinkClick(child.to)}
                           className={({ isActive }) =>
-                            `rounded-md px-3 py-2 text-sm transition-colors ${
+                            `flex items-center justify-between gap-2 rounded-md px-3 py-2 text-sm transition-colors ${
                               isActive
                                 ? "text-primary-foreground bg-primary"
                                 : "text-muted-foreground hover:bg-muted/50"
                             }`
                           }
                         >
-                          {child.label}
+                          {({ isActive }) => (
+                            <>
+                              <span>{child.label}</span>
+                              {child.badge && (
+                                <span
+                                  className={`rounded px-1.5 py-0.5 text-[10px] font-bold tracking-wide uppercase ${
+                                    isActive
+                                      ? "bg-primary-foreground/20 text-primary-foreground"
+                                      : "border border-primary/25 bg-primary/10 text-primary"
+                                  }`}
+                                >
+                                  {child.badge}
+                                </span>
+                              )}
+                            </>
+                          )}
                         </NavLink>
                       ))}
                     </div>

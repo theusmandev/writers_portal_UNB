@@ -13,6 +13,8 @@ import {
   Plus,
   Trash2,
   XCircle,
+  BookOpen,
+  Download,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -37,6 +39,7 @@ import {
 import { SEO } from "@/components/SEO";
 import { supabase } from "@/lib/supabase";
 import { TrustpilotPromo } from "@/components/portal/TrustpilotPromo";
+import { getHandbookDownloadProps } from "@/config/handbook";
 
 const MAX_FILE_MB = 25;
 const ALLOWED_DOC = [".doc", ".docx", ".pdf", ".txt", ".rtf", ".inp", ".ipf"];
@@ -994,6 +997,39 @@ export default function SubmitPage() {
         description="It takes about five minutes. Please make sure your manuscript follows the submission guidelines before sending it."
       />
       <div className="mx-auto max-w-3xl px-4 sm:px-5 py-12">
+        {/* Top Onboarding Handbook Strip */}
+        <div className="mb-6 rounded-xl border border-amber-500/35 bg-amber-500/10 px-4 py-3.5 sm:px-5 sm:py-4 shadow-soft">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-start gap-3 min-w-0">
+              <div className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg border border-primary/20 bg-primary/15 text-primary">
+                <BookOpen className="size-4" />
+              </div>
+              <div className="min-w-0">
+                <p
+                  dir="rtl"
+                  className="urdu text-base font-semibold text-foreground leading-relaxed"
+                >
+                  پہلی بار ناول جمع کروا رہے ہیں؟ تصویری رائٹر ہینڈ بک دیکھیں
+                </p>
+                <p className="text-xs sm:text-sm text-muted-foreground">
+                  First time submitting? Read our illustrated Urdu Writer&apos;s Handbook.
+                </p>
+              </div>
+            </div>
+            <div className="flex flex-wrap items-center gap-2 shrink-0 pl-11 sm:pl-0">
+              <Button asChild size="sm">
+                <Link to="/handbook">Read Online</Link>
+              </Button>
+              <Button asChild size="sm" variant="outline" className="bg-card">
+                <a {...getHandbookDownloadProps(true)}>
+                  <Download className="mr-1.5 size-3.5" />
+                  Download PDF
+                </a>
+              </Button>
+            </div>
+          </div>
+        </div>
+
         {isDemoMode && (
           <div className="mb-6 flex gap-3 rounded-lg border border-border bg-primary/5 p-4 text-sm">
             <Info className="mt-0.5 size-4 shrink-0 text-primary" />

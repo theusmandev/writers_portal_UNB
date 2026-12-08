@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import { Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { PageHero } from "@/components/portal/PageHero";
+import { HandbookCallout } from "@/components/portal/HandbookCallout";
 import { guidelines } from "@/data/content";
 import { FadeIn } from "@/components/portal/FadeIn";
 import { SEO } from "@/components/SEO";
@@ -9,9 +10,9 @@ import { SEO } from "@/components/SEO";
 export default function GuidelinesPage() {
   return (
     <div>
-      <SEO 
-        title="Submission Guidelines for Urdu Novel Writers | Urdu Novel Bank" 
-        description="Read our comprehensive submission guidelines. Learn about our formatting requirements, content policies, and how to prepare your Urdu novel for publication." 
+      <SEO
+        title="Submission Guidelines for Urdu Novel Writers | Urdu Novel Bank"
+        description="Read our comprehensive submission guidelines. Learn about our formatting requirements, content policies, and how to prepare your Urdu novel for publication."
       />
       <PageHero
         eyebrow="For Writers"
@@ -20,6 +21,7 @@ export default function GuidelinesPage() {
         description="Please read these before submitting. Manuscripts that follow the guidelines are processed faster and published within 7 days."
       />
       <div className="mx-auto max-w-4xl px-5 py-16">
+        <HandbookCallout className="mb-8" />
         <div className="grid gap-6 sm:grid-cols-2">
           {guidelines.map((section, i) => (
             <FadeIn
@@ -48,8 +50,8 @@ export default function GuidelinesPage() {
 
         <FadeIn className="mt-10 rounded-xl border border-border bg-primary/5 p-6">
           <p className="urdu text-lg leading-loose">
-            براہِ کرم اپنا مسودہ یونیکوڈ اردو فونٹ میں بھیجیں۔ مکمل ناول کو ترجیح دی جاتی ہے، اور
-            ہر مسودے کا جائزہ ادارتی ٹیم خود لیتی ہے۔
+            براہِ کرم اپنا مسودہ یونیکوڈ اردو فونٹ میں بھیجیں۔ مکمل ناول کو ترجیح دی جاتی ہے، اور ہر
+            مسودے کا جائزہ ادارتی ٹیم خود لیتی ہے۔
           </p>
           <div className="mt-5 flex flex-wrap gap-3">
             <Button asChild>

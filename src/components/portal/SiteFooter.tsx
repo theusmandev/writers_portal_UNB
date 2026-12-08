@@ -60,6 +60,11 @@ export function SiteFooter() {
           <p className="text-sm font-semibold">For Writers</p>
           <ul className="mt-3 space-y-2 text-sm opacity-80">
             <li>
+              <Link to="/handbook" className="hover:text-primary-glow transition-colors">
+                Writer&apos;s Handbook
+              </Link>
+            </li>
+            <li>
               <Link to="/process" className="hover:text-primary-glow transition-colors">
                 Publication Process
               </Link>
