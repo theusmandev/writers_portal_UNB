@@ -8,6 +8,14 @@
 
 export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];
 
+type TableRelationship = {
+  foreignKeyName: string;
+  columns: string[];
+  isOneToOne?: boolean;
+  referencedRelation: string;
+  referencedColumns: string[];
+};
+
 export interface Database {
   public: {
     Tables: {
@@ -36,7 +44,7 @@ export interface Database {
           registration_date?: string;
         };
         Update: Partial<Database["public"]["Tables"]["writers"]["Insert"]>;
-        Relationships: any[];
+        Relationships: TableRelationship[];
       };
       submissions: {
         Row: {
@@ -77,7 +85,7 @@ export interface Database {
           is_completed?: boolean;
         };
         Update: Partial<Database["public"]["Tables"]["submissions"]["Insert"]>;
-        Relationships: any[];
+        Relationships: TableRelationship[];
       };
       status_history: {
         Row: {
@@ -94,7 +102,7 @@ export interface Database {
           changed_at?: string;
         };
         Update: Partial<Database["public"]["Tables"]["status_history"]["Insert"]>;
-        Relationships: any[];
+        Relationships: TableRelationship[];
       };
       submission_responses: {
         Row: {
@@ -111,7 +119,7 @@ export interface Database {
           submitted_at?: string;
         };
         Update: Partial<Database["public"]["Tables"]["submission_responses"]["Insert"]>;
-        Relationships: any[];
+        Relationships: TableRelationship[];
       };
       episodes: {
         Row: {
@@ -130,7 +138,7 @@ export interface Database {
           created_at?: string;
         };
         Update: Partial<Database["public"]["Tables"]["episodes"]["Insert"]>;
-        Relationships: any[];
+        Relationships: TableRelationship[];
       };
       posts: {
         Row: {
@@ -169,7 +177,7 @@ export interface Database {
           last_updated?: string;
         };
         Update: Partial<Database["public"]["Tables"]["policies"]["Insert"]>;
-        Relationships: any[];
+        Relationships: TableRelationship[];
       };
       timelines: {
         Row: {
@@ -182,7 +190,7 @@ export interface Database {
         };
         Insert: Omit<Database["public"]["Tables"]["timelines"]["Row"], "id"> & { id?: string };
         Update: Partial<Database["public"]["Tables"]["timelines"]["Insert"]>;
-        Relationships: any[];
+        Relationships: TableRelationship[];
       };
       faqs: {
         Row: {
@@ -195,7 +203,7 @@ export interface Database {
         };
         Insert: Omit<Database["public"]["Tables"]["faqs"]["Row"], "id"> & { id?: string };
         Update: Partial<Database["public"]["Tables"]["faqs"]["Insert"]>;
-        Relationships: any[];
+        Relationships: TableRelationship[];
       };
       site_settings: {
         Row: {
@@ -219,7 +227,7 @@ export interface Database {
         };
         Insert: Omit<Database["public"]["Tables"]["site_settings"]["Row"], "id"> & { id?: number };
         Update: Partial<Database["public"]["Tables"]["site_settings"]["Insert"]>;
-        Relationships: any[];
+        Relationships: TableRelationship[];
       };
       writer_spotlights: {
         Row: {
@@ -348,6 +356,7 @@ export interface Database {
             novel_title: string;
             genre: string | null;
             published_url: string | null;
+            resolved_published_url: string | null;
             public_cover_image_url: string | null;
             novel_status: string | null;
             is_completed?: boolean;
@@ -420,6 +429,7 @@ export type FeaturedWriterPublic = {
     novel_title: string;
     genre: string | null;
     published_url: string | null;
+    resolved_published_url: string | null;
     public_cover_image_url: string | null;
     novel_status: string | null;
     is_completed?: boolean;

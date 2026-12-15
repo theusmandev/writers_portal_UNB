@@ -1,5 +1,33 @@
 import DOMPurify from "dompurify";
 
+const TRUSTED_YOUTUBE_ORIGINS = new Set([
+  "https://www.youtube.com",
+  "https://youtube.com",
+  "https://www.youtube-nocookie.com",
+]);
+
+function isTrustedVideoEmbedUrl(rawSrc: string): boolean {
+  const trimmed = rawSrc.trim();
+  if (!trimmed) return false;
+
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol !== "https:") return false;
+
+    if (TRUSTED_YOUTUBE_ORIGINS.has(parsed.origin)) {
+      return parsed.pathname.startsWith("/embed/") && parsed.pathname.length > "/embed/".length;
+    }
+
+    if (parsed.origin === "https://player.vimeo.com") {
+      return parsed.pathname.startsWith("/video/") && parsed.pathname.length > "/video/".length;
+    }
+
+    return false;
+  } catch {
+    return false;
+  }
+}
+
 /**
  * Rewrites Google Blogger / Google UserContent CDN image URLs to target a specific
  * width (e.g. /s400/ or /s420/) instead of full-resolution (~1537px) original files,
@@ -23,10 +51,8 @@ export function optimizeCoverImageUrl(url: string | null | undefined, targetWidt
 }
 
 export function sanitizeHtml(content: string): string {
-  // 1. Clear previous hooks to prevent duplicates
   DOMPurify.removeAllHooks();
 
-  // 2. Add secure sanitization hooks
   DOMPurify.addHook("afterSanitizeAttributes", function (node) {
     // Enforce secure external links
     if ("target" in node && node.nodeName === "A") {
@@ -40,39 +66,44 @@ export function sanitizeHtml(content: string): string {
       node.setAttribute("decoding", "async");
     }
 
-    // Strict security hook for video iframes
+    // Strict allowlist for YouTube / Vimeo embed iframes only
     if (node.nodeName === "IFRAME") {
       const src = node.getAttribute("src") || "";
-      const isTrustedYouTube = src.startsWith("https://www.youtube.com/embed/");
-      const isTrustedVimeo = src.startsWith("https://player.vimeo.com/video/");
-
-      // If the iframe source is not an exact match for our trusted platforms, destroy it
-      if (!isTrustedYouTube && !isTrustedVimeo) {
+      if (!isTrustedVideoEmbedUrl(src)) {
         node.remove();
+        return;
       }
+
+      node.setAttribute("loading", "lazy");
+      node.setAttribute("referrerpolicy", "strict-origin-when-cross-origin");
     }
   });
 
-  // 3. Sanitize content with explicitly allowed iframe and image attributes
-  return DOMPurify.sanitize(content, {
-    ADD_TAGS: ["iframe", "style"],
-    ADD_ATTR: [
-      "target",
-      "style",
-      "data-align",
-      "dir",
-      "class",
-      "id",
-      "data-video-embed",
-      "data-video-src",
-      "data-video-platform",
-      "allow",
-      "allowfullscreen",
-      "frameborder",
-      "title",
-      "src",
-      "loading",
-      "decoding",
-    ],
-  });
+  try {
+    return DOMPurify.sanitize(content, {
+      ADD_TAGS: ["iframe"],
+      FORBID_TAGS: ["style"],
+      ADD_ATTR: [
+        "target",
+        "style",
+        "data-align",
+        "dir",
+        "class",
+        "id",
+        "data-video-embed",
+        "data-video-src",
+        "data-video-platform",
+        "allow",
+        "allowfullscreen",
+        "frameborder",
+        "referrerpolicy",
+        "title",
+        "src",
+        "loading",
+        "decoding",
+      ],
+    });
+  } finally {
+    DOMPurify.removeAllHooks();
+  }
 }

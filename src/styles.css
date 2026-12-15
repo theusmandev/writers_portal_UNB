@@ -43,52 +43,52 @@
 
 :root {
   --radius: 0.625rem;
-  --background: #FDF6E9;
-  --foreground: #2E1F0F;
-  --card: #FFFCF5;
-  --card-foreground: #2E1F0F;
-  --popover: #FFFCF5;
-  --popover-foreground: #2E1F0F;
-  --primary: #9F5405;
-  --primary-foreground: #FFFFFF;
-  --primary-glow: #D4A24C;
-  --secondary: #5C3A1E;
-  --secondary-foreground: #FDF6E9;
-  --muted: #E8D9BE;
-  --muted-foreground: #6B5842;
-  --accent: #D4A24C;
-  --accent-foreground: #2E1F0F;
-  --destructive: #DC2626;
-  --destructive-foreground: #FFFFFF;
-  --border: #E8D9BE;
-  --input: #E8D9BE;
-  --ring: #9F5405;
-  --gradient-hero: linear-gradient(155deg, #9F5405 0%, #D4A24C 100%);
-  --gradient-accent: linear-gradient(90deg, #D4A24C, #E8D9BE);
+  --background: #fdf6e9;
+  --foreground: #2e1f0f;
+  --card: #fffcf5;
+  --card-foreground: #2e1f0f;
+  --popover: #fffcf5;
+  --popover-foreground: #2e1f0f;
+  --primary: #9f5405;
+  --primary-foreground: #ffffff;
+  --primary-glow: #d4a24c;
+  --secondary: #5c3a1e;
+  --secondary-foreground: #fdf6e9;
+  --muted: #e8d9be;
+  --muted-foreground: #6b5842;
+  --accent: #d4a24c;
+  --accent-foreground: #2e1f0f;
+  --destructive: #dc2626;
+  --destructive-foreground: #ffffff;
+  --border: #e8d9be;
+  --input: #e8d9be;
+  --ring: #9f5405;
+  --gradient-hero: linear-gradient(155deg, #9f5405 0%, #d4a24c 100%);
+  --gradient-accent: linear-gradient(90deg, #d4a24c, #e8d9be);
   --shadow-soft: 0 1px 2px rgba(46, 31, 15, 0.05), 0 12px 28px -18px rgba(46, 31, 15, 0.35);
   --shadow-elegant: 0 24px 60px -28px rgba(159, 84, 5, 0.45);
 }
 
 .dark {
-  --background: #2E1F0F;
-  --foreground: #FDF6E9;
-  --card: #5C3A1E;
-  --card-foreground: #FFFCF5;
-  --popover: #5C3A1E;
-  --popover-foreground: #FFFCF5;
-  --primary: #D4A24C;
-  --primary-foreground: #2E1F0F;
-  --secondary: #1F1206;
-  --secondary-foreground: #FDF6E9;
-  --muted: #4A3A2C;
-  --muted-foreground: #E8D9BE;
-  --accent: #9F5405;
-  --accent-foreground: #FDF6E9;
-  --destructive: #DC2626;
-  --destructive-foreground: #FFFFFF;
+  --background: #2e1f0f;
+  --foreground: #fdf6e9;
+  --card: #5c3a1e;
+  --card-foreground: #fffcf5;
+  --popover: #5c3a1e;
+  --popover-foreground: #fffcf5;
+  --primary: #d4a24c;
+  --primary-foreground: #2e1f0f;
+  --secondary: #1f1206;
+  --secondary-foreground: #fdf6e9;
+  --muted: #4a3a2c;
+  --muted-foreground: #e8d9be;
+  --accent: #9f5405;
+  --accent-foreground: #fdf6e9;
+  --destructive: #dc2626;
+  --destructive-foreground: #ffffff;
   --border: rgba(232, 217, 190, 0.15);
   --input: rgba(232, 217, 190, 0.2);
-  --ring: #D4A24C;
+  --ring: #d4a24c;
 }
 
 @layer base {
@@ -138,15 +138,29 @@
 
 /* Entrance animation for the Published celebration card */
 @keyframes fadeScaleIn {
-  from { opacity: 0; transform: scale(0.95) translateY(6px); }
-  to   { opacity: 1; transform: scale(1)    translateY(0);   }
+  from {
+    opacity: 0;
+    transform: scale(0.95) translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
 }
 
 /* Each confetti dot bursts outward using CSS custom props --cx --cy --cr */
 @keyframes confettiBurst {
-  0%   { transform: translate(0, 0) rotate(0deg) scale(1);               opacity: 1; }
-  70%  { opacity: 0.9; }
-  100% { transform: translate(var(--cx), var(--cy)) rotate(var(--cr)) scale(0.15); opacity: 0; }
+  0% {
+    transform: translate(0, 0) rotate(0deg) scale(1);
+    opacity: 1;
+  }
+  70% {
+    opacity: 0.9;
+  }
+  100% {
+    transform: translate(var(--cx), var(--cy)) rotate(var(--cr)) scale(0.15);
+    opacity: 0;
+  }
 }
 
 .published-card-anim {
@@ -165,9 +179,18 @@
 }
 
 @keyframes iconPop {
-  0%   { transform: scale(0.5); opacity: 0; }
-  60%  { transform: scale(1.15); opacity: 1; }
-  100% { transform: scale(1); opacity: 1; }
+  0% {
+    transform: scale(0.5);
+    opacity: 0;
+  }
+  60% {
+    transform: scale(1.15);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
 }
 
 .icon-pop-anim {
@@ -191,7 +214,8 @@
 
 /* Notification bar button pulse */
 @keyframes notificationPulse {
-  0%, 100% {
+  0%,
+  100% {
     transform: scale(1);
     box-shadow: 0 0 0 0 rgba(159, 84, 5, 0);
   }
@@ -206,12 +230,17 @@
   will-change: transform, box-shadow;
 }
 
-
 /* Progress bar wait animation */
 @keyframes progressPulse {
-  0% { opacity: 1; }
-  50% { opacity: 0.6; }
-  100% { opacity: 1; }
+  0% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.6;
+  }
+  100% {
+    opacity: 1;
+  }
 }
 .progress-waiting {
   animation: progressPulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
@@ -219,15 +248,16 @@
 
 /* Publishing very soon animations */
 @keyframes iconPulseGlow {
-  0%, 100% { 
-    transform: scale(1); 
-    opacity: 0.8; 
-    filter: drop-shadow(0 0 0 rgba(212, 162, 76, 0)); 
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 0.8;
+    filter: drop-shadow(0 0 0 rgba(212, 162, 76, 0));
   }
-  50% { 
-    transform: scale(1.1); 
-    opacity: 1; 
-    filter: drop-shadow(0 0 6px rgba(212, 162, 76, 0.5)); 
+  50% {
+    transform: scale(1.1);
+    opacity: 1;
+    filter: drop-shadow(0 0 6px rgba(212, 162, 76, 0.5));
   }
 }
 
@@ -236,9 +266,16 @@
 }
 
 @keyframes dotBlink {
-  0%, 20% { opacity: 0; }
-  50% { opacity: 1; }
-  100% { opacity: 0; }
+  0%,
+  20% {
+    opacity: 0;
+  }
+  50% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
 }
 
 .publishing-dot {
@@ -254,8 +291,30 @@
   animation-delay: 0.4s;
 }
 
-/* ── Global fix for video embed mobile responsiveness ────────────────────── */
+/* ── Global fix for video embed framing & mobile responsiveness ───────────── */
+.prose:has([data-video-embed]) {
+  display: flow-root;
+}
+
 [data-video-embed] {
   max-width: 100% !important;
   height: auto;
+  margin-top: 1.5rem !important;
+  margin-bottom: 1.5rem !important;
+}
+
+[data-video-embed] > div {
+  border: 1px solid #d8c5ae;
+  border-radius: 0.75rem !important;
+  box-shadow: 0 4px 16px rgba(46, 31, 15, 0.06);
+  background: #1a1410;
+}
+
+@media (max-width: 639px) {
+  [data-video-embed] {
+    width: 100% !important;
+    float: none !important;
+    margin-left: 0 !important;
+    margin-right: 0 !important;
+  }
 }
