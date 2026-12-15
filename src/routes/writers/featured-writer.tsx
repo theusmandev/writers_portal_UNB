@@ -313,7 +313,7 @@ export default function FeaturedWriterPage() {
   // ── Loading Skeleton ───────────────────────────────────────────────────────
   if (loading) {
     return (
-      <div className="bg-[#FFFFFF]">
+      <div className="bg-[#FCF9F4]">
         <SEO
           type="profile"
           title="Featured Writer — Urdu Novel Bank"
@@ -556,8 +556,8 @@ export default function FeaturedWriterPage() {
         </div>
       </section>
 
-      {/* ── Clean White Reading Canvas ── */}
-      <div className="bg-[#FFFFFF] text-[#24201C]">
+      {/* ── Soft Book-Paper Reading Canvas ── */}
+      <div className="bg-[#FCF9F4] text-[#24201C]">
         <div className="mx-auto max-w-[740px] px-5 sm:px-8 py-10 sm:py-14">
           {/* Top Breadcrumb & Share Bar */}
           <div className="mb-8 sm:mb-10 flex flex-wrap items-center justify-between gap-3 border-b border-[#EFEAE2] pb-4">
