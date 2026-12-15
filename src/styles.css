@@ -291,6 +291,148 @@
   animation-delay: 0.4s;
 }
 
+/* ── Scoped Editorial Magazine Prose (Featured Writer Bio) ─────────────── */
+.featured-editorial-prose {
+  display: flow-root;
+  font-family: "Lora", Georgia, serif;
+  color: #24201c;
+  font-size: 1.0625rem;
+  line-height: 1.85;
+}
+
+@media (min-width: 640px) {
+  .featured-editorial-prose {
+    font-size: 1.125rem;
+  }
+}
+
+.featured-editorial-prose > :first-child {
+  margin-top: 0;
+}
+
+.featured-editorial-prose > :last-child {
+  margin-bottom: 0;
+}
+
+.featured-editorial-prose p {
+  margin-top: 0;
+  margin-bottom: 1.35em;
+}
+
+.featured-editorial-prose h1,
+.featured-editorial-prose h2,
+.featured-editorial-prose h3,
+.featured-editorial-prose h4 {
+  font-family: "Lora", Georgia, serif;
+  color: #16120f;
+  font-weight: 600;
+  line-height: 1.35;
+  letter-spacing: -0.01em;
+  margin-top: 1.75em;
+  margin-bottom: 0.7em;
+}
+
+.featured-editorial-prose h1 {
+  font-size: 1.75em;
+}
+
+.featured-editorial-prose h2 {
+  font-size: 1.45em;
+}
+
+.featured-editorial-prose h3 {
+  font-size: 1.22em;
+}
+
+.featured-editorial-prose strong {
+  color: #16120f;
+  font-weight: 600;
+}
+
+.featured-editorial-prose a {
+  color: #9a5b13;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-color: rgba(154, 91, 19, 0.4);
+  transition:
+    color 0.15s ease,
+    text-decoration-color 0.15s ease;
+}
+
+.featured-editorial-prose a:hover {
+  color: #78440c;
+  text-decoration-color: #78440c;
+}
+
+.featured-editorial-prose blockquote {
+  border-left: 2px solid #b88342;
+  padding-left: 1.125rem;
+  margin: 1.5em 0;
+  color: #3f3831;
+  font-style: italic;
+}
+
+.featured-editorial-prose ul,
+.featured-editorial-prose ol {
+  margin: 1.25em 0;
+  padding-left: 1.5rem;
+}
+
+.featured-editorial-prose ul {
+  list-style-type: disc;
+}
+
+.featured-editorial-prose ol {
+  list-style-type: decimal;
+}
+
+.featured-editorial-prose li {
+  margin-bottom: 0.5em;
+}
+
+.featured-editorial-prose hr {
+  border: 0;
+  border-top: 1px solid #efeae2;
+  margin: 2em 0;
+}
+
+.featured-editorial-prose img {
+  border-radius: 0.75rem;
+  max-width: 100%;
+  height: auto;
+  margin-top: 1.5rem;
+  margin-bottom: 1.5rem;
+}
+
+.featured-editorial-prose.urdu,
+.featured-editorial-prose [dir="rtl"],
+.featured-editorial-prose.urdu h1,
+.featured-editorial-prose.urdu h2,
+.featured-editorial-prose.urdu h3,
+.featured-editorial-prose.urdu h4 {
+  font-family: var(--font-urdu);
+  direction: rtl;
+  text-align: right;
+  line-height: 2.15;
+}
+
+.featured-editorial-prose.urdu blockquote,
+.featured-editorial-prose [dir="rtl"] blockquote {
+  border-left: 0;
+  border-right: 2px solid #b88342;
+  padding-left: 0;
+  padding-right: 1.125rem;
+  font-style: normal;
+}
+
+.featured-editorial-prose.urdu ul,
+.featured-editorial-prose.urdu ol,
+.featured-editorial-prose [dir="rtl"] ul,
+.featured-editorial-prose [dir="rtl"] ol {
+  padding-left: 0;
+  padding-right: 1.5rem;
+}
+
 /* ── Global fix for video embed framing & mobile responsiveness ───────────── */
 .prose:has([data-video-embed]) {
   display: flow-root;
@@ -308,6 +450,11 @@
   border-radius: 0.75rem !important;
   box-shadow: 0 4px 16px rgba(46, 31, 15, 0.06);
   background: #1a1410;
+}
+
+.featured-editorial-prose [data-video-embed] > div {
+  border: 1px solid #e5dfd6;
+  box-shadow: 0 2px 12px rgba(27, 20, 16, 0.05);
 }
 
 @media (max-width: 639px) {
