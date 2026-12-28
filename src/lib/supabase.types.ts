@@ -333,6 +333,46 @@ export interface Database {
       };
     };
     Functions: {
+      get_writer_info_by_email: {
+        Args: { p_email: string };
+        Returns: Array<{
+          full_name: string;
+          pen_name: string | null;
+          bio: string | null;
+          social_media_link: string | null;
+          location: string | null;
+          has_whatsapp: boolean;
+          whatsapp_masked: string | null;
+        }>;
+      };
+      submit_novel: {
+        Args: {
+          p_full_name: string;
+          p_pen_name: string;
+          p_email: string;
+          p_whatsapp: string | null;
+          p_bio?: string | null;
+          p_social_media_link?: string | null;
+          p_location?: string | null;
+          p_novel_title?: string;
+          p_genre?: string | null;
+          p_novel_status?: string | null;
+          p_language?: string;
+          p_description?: string | null;
+          p_manuscript_drive_url?: string | null;
+          p_manuscript_drive_file_id?: string | null;
+          p_cover_drive_url?: string | null;
+          p_cover_drive_file_id?: string | null;
+          p_episode_count?: number | null;
+          p_update_writer?: boolean;
+        };
+        Returns: {
+          submission_code: string;
+          submission_date: string;
+          current_status: string;
+          current_stage: string;
+        };
+      };
       get_writer_dashboard_by_token: {
         Args: { p_token: string };
         Returns: Array<{

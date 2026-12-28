@@ -15,6 +15,10 @@ import {
   XCircle,
   BookOpen,
   Download,
+  ArrowRight,
+  Pencil,
+  ShieldCheck,
+  Mail,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -54,27 +58,39 @@ function formatBytes(bytes: number, decimals = 1) {
   return `${parseFloat((bytes / Math.pow(k, i)).toFixed(dm))} ${sizes[i]}`;
 }
 
-const schema = z.object({
-  fullName: z.string().trim().min(3, "Please enter your full name").max(100),
-  penName: z.string().trim().min(2, "Please enter your pen name").max(100),
-  email: z.string().trim().email("Please enter a valid email address").max(255),
-  whatsapp: z
-    .string()
-    .trim()
-    .min(7, "Please enter a valid WhatsApp number")
-    .max(25)
-    .regex(/^[+0-9\s-]+$/, "Only digits, spaces, + and - are allowed"),
-  location: z.string().trim().max(100).optional(),
-  bio: z.string().trim().max(600).optional(),
-  socialMediaLink: z
-    .string()
-    .trim()
-    .optional()
-    .transform((val) => {
-      if (!val) return val;
-      return val.includes("://") ? val : `https://${val}`;
-    })
-    .pipe(z.string().url("Please enter a valid URL").optional().or(z.literal(""))),
+const emailFieldSchema = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .email("Please enter a valid email address")
+  .max(255);
+
+const requiredWhatsappSchema = z
+  .string()
+  .trim()
+  .min(7, "Please enter a valid WhatsApp number")
+  .max(25)
+  .regex(/^[+0-9\s-]+$/, "Only digits, spaces, + and - are allowed");
+
+const optionalWhatsappSchema = z
+  .string()
+  .trim()
+  .refine(
+    (val) => val === "" || (val.length >= 7 && val.length <= 25 && /^[+0-9\s-]+$/.test(val)),
+    "Please enter a valid WhatsApp number",
+  );
+
+const optionalSocialMediaSchema = z
+  .string()
+  .trim()
+  .optional()
+  .transform((val) => {
+    if (!val) return "";
+    return val.includes("://") ? val : `https://${val}`;
+  })
+  .pipe(z.string().url("Please enter a valid URL").optional().or(z.literal("")));
+
+const novelSchema = z.object({
   novelTitle: z.string().trim().min(2, "Please enter the novel title").max(150),
   genre: z.string().min(1, "Please choose a genre"),
   novelStatus: z.enum(["Complete", "Ongoing"]),
@@ -85,6 +101,35 @@ const schema = z.object({
     .min(50, "Please write at least 50 characters so we understand the story")
     .max(2000),
 });
+
+function buildSubmissionSchema(requireWriterFields: boolean, whatsappOptional: boolean) {
+  if (!requireWriterFields) {
+    return novelSchema;
+  }
+
+  return novelSchema.extend({
+    fullName: z.string().trim().min(3, "Please enter your full name").max(100),
+    penName: z.string().trim().min(2, "Please enter your pen name").max(100),
+    email: emailFieldSchema,
+    whatsapp: whatsappOptional ? optionalWhatsappSchema : requiredWhatsappSchema,
+    location: z.string().trim().max(100).optional(),
+    bio: z.string().trim().max(600).optional(),
+    socialMediaLink: optionalSocialMediaSchema,
+  });
+}
+
+type LookupStatus = "idle" | "checking" | "returning" | "new" | "error";
+
+type SavedWriterProfile = {
+  email: string;
+  fullName: string;
+  penName: string;
+  location: string;
+  bio: string;
+  socialMediaLink: string;
+  hasWhatsapp: boolean;
+  whatsappMasked: string;
+};
 
 type Errors = Partial<Record<string, string>>;
 
@@ -164,6 +209,13 @@ export default function SubmitPage() {
   const [manuscript, setManuscript] = useState<File | null>(null);
   const [cover, setCover] = useState<File | null>(null);
 
+  // Email-first writer lookup & profile edit state
+  const [lookupStatus, setLookupStatus] = useState<LookupStatus>("idle");
+  const [isReturningWriter, setIsReturningWriter] = useState(false);
+  const [isEditingProfile, setIsEditingProfile] = useState(false);
+  const [savedProfile, setSavedProfile] = useState<SavedWriterProfile | null>(null);
+  const [lookupError, setLookupError] = useState<string | null>(null);
+
   type EpisodeSlot = {
     id: string;
     file: File | null;
@@ -203,14 +255,15 @@ export default function SubmitPage() {
 
     const checkMin = async () => {
       if (form.novelStatus !== "Ongoing") return;
-      if (!form.email || !/^\S+@\S+\.\S+$/.test(form.email)) {
+      const targetEmail = (savedProfile?.email ?? form.email).trim().toLowerCase();
+      if (!targetEmail || !/^\S+@\S+\.\S+$/.test(targetEmail)) {
         if (minEpisodes !== 3) {
           setMinEpisodes(3);
           setEpisodes((prev) => adjustEpisodes(prev, 3));
         }
         return;
       }
-      const isExempt = await checkEpisodeMinimumException(form.email);
+      const isExempt = await checkEpisodeMinimumException(targetEmail);
       if (!active) return;
       const newMin = isExempt ? 1 : 3;
       if (newMin !== minEpisodes) {
@@ -225,7 +278,7 @@ export default function SubmitPage() {
       active = false;
       clearTimeout(timer);
     };
-  }, [form.email, form.novelStatus, minEpisodes]);
+  }, [form.email, savedProfile?.email, form.novelStatus, minEpisodes]);
 
   const addEpisode = () => {
     setEpisodes((prev) => [
@@ -257,14 +310,6 @@ export default function SubmitPage() {
   const [formError, setFormError] = useState<string | null>(null);
   const [result, setResult] = useState<SubmissionRecord | null>(null);
   const [copied, setCopied] = useState(false);
-
-  // Auto-fill state
-  const [autoFillEmail, setAutoFillEmail] = useState("");
-  const [autoFillLoading, setAutoFillLoading] = useState(false);
-  const [autoFillMessage, setAutoFillMessage] = useState<{
-    text: string;
-    type: "success" | "info" | "error";
-  } | null>(null);
 
   // Settings state
   const [settingsLoading, setSettingsLoading] = useState(true);
@@ -302,54 +347,152 @@ export default function SubmitPage() {
     void loadSettings();
   }, []);
 
-  async function handleAutoFill() {
-    if (!autoFillEmail || !/^\S+@\S+\.\S+$/.test(autoFillEmail)) {
-      setAutoFillMessage({ text: "Please enter a valid email address.", type: "error" });
+  function clearWriterErrors() {
+    setErrors((prev) => {
+      const next = { ...prev };
+      delete next["fullName"];
+      delete next["penName"];
+      delete next["email"];
+      delete next["whatsapp"];
+      delete next["location"];
+      delete next["bio"];
+      delete next["socialMediaLink"];
+      return next;
+    });
+  }
+
+  async function performEmailLookup(rawEmail: string) {
+    const emailParsed = emailFieldSchema.safeParse(rawEmail);
+    if (!emailParsed.success) {
+      setLookupError(emailParsed.error.issues[0]?.message || "Please enter a valid email address.");
       return;
     }
 
-    setAutoFillLoading(true);
-    setAutoFillMessage(null);
+    const normalizedEmail = emailParsed.data;
+    setLookupError(null);
+    setLookupStatus("checking");
+    setForm((prev) => ({ ...prev, email: normalizedEmail }));
+    clearWriterErrors();
 
-    const res = await getWriterInfoByEmail(autoFillEmail);
-    if (res.success && res.data) {
+    const res = await getWriterInfoByEmail(normalizedEmail);
+    if (!res.success) {
+      setLookupStatus("error");
+      setIsReturningWriter(false);
+      setIsEditingProfile(false);
+      setSavedProfile(null);
+      setLookupError(res.error || "Could not verify your email. Please try again.");
+      return;
+    }
+
+    if (res.data.found) {
+      const profile: SavedWriterProfile = {
+        email: normalizedEmail,
+        fullName: res.data.fullName,
+        penName: res.data.penName || res.data.fullName,
+        location: res.data.location,
+        bio: res.data.bio,
+        socialMediaLink: res.data.socialMediaLink,
+        hasWhatsapp: res.data.hasWhatsapp,
+        whatsappMasked: res.data.whatsappMasked,
+      };
+      setSavedProfile(profile);
+      setIsReturningWriter(true);
+      setIsEditingProfile(false);
+      setLookupStatus("returning");
       setForm((prev) => ({
         ...prev,
-        email: autoFillEmail,
-        fullName: res.data.full_name || prev.fullName,
-        penName: res.data.pen_name || prev.penName,
-        whatsapp: res.data.whatsapp || prev.whatsapp,
-        bio: res.data.bio || prev.bio,
-        socialMediaLink: res.data.social_media_link || prev.socialMediaLink,
+        email: normalizedEmail,
+        fullName: profile.fullName,
+        penName: profile.penName,
+        whatsapp: "",
+        location: profile.location,
+        bio: profile.bio,
+        socialMediaLink: profile.socialMediaLink,
       }));
-      setAutoFillMessage({
-        text: "Your info has been auto-filled! You can still edit it below if needed.",
-        type: "success",
-      });
     } else {
-      setAutoFillMessage({
-        text: "We couldn't find a previous submission with this email — no problem, just fill in your details below.",
-        type: "info",
-      });
+      setSavedProfile(null);
+      setIsReturningWriter(false);
+      setIsEditingProfile(false);
+      setLookupStatus("new");
+      setForm((prev) => ({
+        ...prev,
+        email: normalizedEmail,
+        fullName: "",
+        penName: "",
+        whatsapp: "",
+        location: "",
+        bio: "",
+        socialMediaLink: "",
+      }));
     }
-    setAutoFillLoading(false);
+  }
+
+  function handleChangeEmail() {
+    setLookupStatus("idle");
+    setIsReturningWriter(false);
+    setIsEditingProfile(false);
+    setSavedProfile(null);
+    setLookupError(null);
+    clearWriterErrors();
+    setForm((prev) => ({
+      ...prev,
+      fullName: "",
+      penName: "",
+      whatsapp: "",
+      location: "",
+      bio: "",
+      socialMediaLink: "",
+    }));
+  }
+
+  function handleEnterEditMode() {
+    if (!savedProfile) return;
+    clearWriterErrors();
+    setForm((prev) => ({
+      ...prev,
+      email: savedProfile.email,
+      fullName: savedProfile.fullName,
+      penName: savedProfile.penName,
+      whatsapp: "",
+      location: savedProfile.location,
+      bio: savedProfile.bio,
+      socialMediaLink: savedProfile.socialMediaLink,
+    }));
+    setIsEditingProfile(true);
+  }
+
+  function handleCancelEdit() {
+    if (!savedProfile) return;
+    clearWriterErrors();
+    setForm((prev) => ({
+      ...prev,
+      email: savedProfile.email,
+      fullName: savedProfile.fullName,
+      penName: savedProfile.penName,
+      whatsapp: "",
+      location: savedProfile.location,
+      bio: savedProfile.bio,
+      socialMediaLink: savedProfile.socialMediaLink,
+    }));
+    setIsEditingProfile(false);
   }
 
   async function handleGateCheck() {
-    if (!gateEmail || !/^\S+@\S+\.\S+$/.test(gateEmail)) {
+    if (!gateEmail || !/^\S+@\S+\.\S+$/.test(gateEmail.trim())) {
       setGateMessage({ text: "براہ کرم ایک درست ای میل ایڈریس درج کریں۔", type: "error" });
       return;
     }
     setGateLoading(true);
     setGateMessage(null);
     try {
+      const normalizedGateEmail = gateEmail.trim().toLowerCase();
       const { data, error } = await supabase.rpc("is_existing_writer", {
-        p_email: gateEmail.trim(),
+        p_email: normalizedGateEmail,
       });
       if (error) throw error;
       if (data) {
-        setAutoFillEmail(gateEmail.trim());
         setIsUnlocked(true);
+        void performEmailLookup(normalizedGateEmail);
       } else {
         setGateMessage({
           text: "اس ای میل سے کوئی پرانا ریکارڈ نہیں ملا۔ نئے ناولز کی وصولی فی الحال بند ہے، براہ کرم بعد میں دوبارہ چیک کریں۔",
@@ -428,10 +571,35 @@ export default function SubmitPage() {
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setFormError(null);
-    const parsed = schema.safeParse(form);
+
+    const isEmailConfirmed =
+      (lookupStatus === "returning" && savedProfile !== null) || lookupStatus === "new";
+
+    if (!isEmailConfirmed) {
+      const msg =
+        lookupStatus === "checking"
+          ? "Please wait while we check your email."
+          : "Please enter your email and click Continue first.";
+      setLookupError(msg);
+      setErrors((prev) => ({ ...prev, email: msg }));
+      setFormError(msg);
+      formTopRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+      return;
+    }
+
+    const usingSavedSummary = isReturningWriter && !isEditingProfile && savedProfile !== null;
+    const requireWriterFields = !usingSavedSummary;
+    const whatsappOptional =
+      isReturningWriter && isEditingProfile && Boolean(savedProfile?.hasWhatsapp);
+
+    const activeSchema = buildSubmissionSchema(requireWriterFields, whatsappOptional);
+    const parsed = activeSchema.safeParse(form);
     const next: Errors = {};
     if (!parsed.success) {
-      for (const issue of parsed.error.issues) next[String(issue.path[0])] = issue.message;
+      for (const issue of parsed.error.issues) {
+        const key = String(issue.path[0]);
+        if (!next[key]) next[key] = issue.message;
+      }
     }
 
     if (form.novelStatus === "Ongoing") {
@@ -463,10 +631,73 @@ export default function SubmitPage() {
       next["agree"] = "Please confirm all statements before submitting";
 
     setErrors(next);
-    if (Object.keys(next).length > 0) {
+    if (Object.keys(next).length > 0 || !parsed.success) {
       window.scrollTo({ top: 0, behavior: "smooth" });
       setFormError("Some details need your attention. Please check the highlighted fields.");
       return;
+    }
+
+    const novelData = novelSchema.parse(parsed.data);
+    let submissionPayload: Parameters<typeof submitNovel>[0];
+    let confirmationEmail: string;
+    let confirmationWriterName: string;
+
+    if (usingSavedSummary && savedProfile) {
+      confirmationEmail = savedProfile.email;
+      confirmationWriterName = savedProfile.penName || savedProfile.fullName;
+      submissionPayload = {
+        email: savedProfile.email,
+        fullName: savedProfile.fullName,
+        penName: savedProfile.penName,
+        whatsapp: "",
+        location: savedProfile.location,
+        bio: savedProfile.bio,
+        socialMediaLink: savedProfile.socialMediaLink,
+        novelTitle: novelData.novelTitle,
+        genre: novelData.genre,
+        novelStatus: novelData.novelStatus,
+        language: novelData.language,
+        synopsis: novelData.synopsis,
+        manuscriptName: novelData.novelStatus === "Complete" ? manuscript?.name : undefined,
+        coverName: cover?.name,
+        episodeCount: novelData.novelStatus === "Ongoing" ? episodes.length : undefined,
+        updateWriter: false,
+      };
+    } else {
+      const parsedWriter = parsed.data as {
+        fullName: string;
+        penName: string;
+        email: string;
+        whatsapp: string;
+        location?: string;
+        bio?: string;
+        socialMediaLink?: string;
+        novelTitle: string;
+        genre: string;
+        novelStatus: "Complete" | "Ongoing";
+        language: string;
+        synopsis: string;
+      };
+      confirmationEmail = parsedWriter.email;
+      confirmationWriterName = parsedWriter.penName || parsedWriter.fullName;
+      submissionPayload = {
+        email: parsedWriter.email,
+        fullName: parsedWriter.fullName,
+        penName: parsedWriter.penName,
+        whatsapp: parsedWriter.whatsapp,
+        location: parsedWriter.location,
+        bio: parsedWriter.bio,
+        socialMediaLink: parsedWriter.socialMediaLink,
+        novelTitle: parsedWriter.novelTitle,
+        genre: parsedWriter.genre,
+        novelStatus: parsedWriter.novelStatus,
+        language: parsedWriter.language,
+        synopsis: parsedWriter.synopsis,
+        manuscriptName: parsedWriter.novelStatus === "Complete" ? manuscript?.name : undefined,
+        coverName: cover?.name,
+        episodeCount: parsedWriter.novelStatus === "Ongoing" ? episodes.length : undefined,
+        updateWriter: true,
+      };
     }
 
     setSubmitting(true);
@@ -478,12 +709,7 @@ export default function SubmitPage() {
       window.scrollBy({ top: 350, behavior: "smooth" });
     }, 50);
 
-    const res = await submitNovel({
-      ...form,
-      manuscriptName: form.novelStatus === "Complete" ? manuscript?.name : undefined,
-      coverName: cover?.name,
-      episodeCount: form.novelStatus === "Ongoing" ? episodes.length : undefined,
-    });
+    const res = await submitNovel(submissionPayload);
 
     if (!res.success) {
       setUploadStatus(null);
@@ -762,14 +988,14 @@ export default function SubmitPage() {
 
       setUploadStatus("Sending confirmation email...");
       const emailPayload = {
-        writerEmail: form.email,
-        writerName: form.penName || form.fullName,
-        novelTitle: form.novelTitle,
+        writerEmail: confirmationEmail,
+        writerName: confirmationWriterName,
+        novelTitle: novelData.novelTitle,
         submissionCode: code,
         ...(failedFiles.length > 0 && {
           missingFiles: failedFiles.length === 2 ? "manuscript and cover" : failedFiles[0],
         }),
-        ...(form.novelStatus === "Ongoing" && { episodeCount: episodes.length }),
+        ...(novelData.novelStatus === "Ongoing" && { episodeCount: episodes.length }),
       };
       await sendNotificationEmail("received", emailPayload);
     }
@@ -1050,164 +1276,354 @@ export default function SubmitPage() {
             ref={formTopRef}
             className="rounded-xl border border-border bg-card p-4 sm:p-6 shadow-soft"
           >
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between gap-2">
               <h2 className="font-display text-lg font-semibold">Writer Information</h2>
               <span className="text-xs text-muted-foreground">
                 <span className="text-red-500">*</span> Required field
               </span>
             </div>
 
-            {/* Auto-fill Prompt */}
-            <div className="mt-4 mb-6 rounded-lg border border-primary/20 bg-primary/5 p-4 sm:p-5">
-              <Label htmlFor="autoFillEmail" className="text-sm font-medium text-foreground">
-                Submitted before? Enter your email to auto-fill your info
-              </Label>
-              <div className="mt-2 flex flex-col sm:flex-row gap-3">
-                <Input
-                  id="autoFillEmail"
-                  type="email"
-                  placeholder="writer@example.com"
-                  value={autoFillEmail}
-                  onChange={(e) => setAutoFillEmail(e.target.value)}
-                  className="bg-background max-w-sm"
-                  onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), handleAutoFill())}
-                />
-                <Button
-                  type="button"
-                  variant="secondary"
-                  onClick={handleAutoFill}
-                  disabled={autoFillLoading}
-                  className="sm:w-auto"
-                >
-                  {autoFillLoading && <Loader2 className="mr-2 size-4 animate-spin" />}
-                  Auto-fill My Info
-                </Button>
+            {/* State 1: Email-First Step */}
+            {(lookupStatus === "idle" ||
+              lookupStatus === "checking" ||
+              lookupStatus === "error") && (
+              <div className="mt-4 rounded-xl border border-primary/20 bg-primary/5 p-4 sm:p-5 space-y-3">
+                <div className="space-y-1">
+                  <Label htmlFor="email" className="text-sm font-medium text-foreground">
+                    Email address <span className="text-red-500">*</span>
+                  </Label>
+                  <p className="text-xs sm:text-sm text-muted-foreground">
+                    Enter your email to begin — returning writers&apos; details load automatically.
+                  </p>
+                  <p dir="rtl" className="urdu text-sm text-foreground/90 leading-[2.1]">
+                    نئے ہوں یا پرانے مصنف — بس اپنا ای میل درج کریں۔ اگر آپ پہلے ناول جمع کروا چکے
+                    ہیں تو آپ کی محفوظ تفصیلات خود بخود آ جائیں گی۔
+                  </p>
+                </div>
+
+                <div className="flex flex-col sm:flex-row gap-3">
+                  <Input
+                    id="email"
+                    type="email"
+                    autoComplete="email"
+                    placeholder="writer@example.com"
+                    value={form.email}
+                    onChange={(e) => {
+                      set("email", e.target.value);
+                      if (lookupError) setLookupError(null);
+                      if (errors["email"]) {
+                        setErrors((prev) => {
+                          const next = { ...prev };
+                          delete next["email"];
+                          return next;
+                        });
+                      }
+                    }}
+                    className="bg-background sm:max-w-sm"
+                    disabled={lookupStatus === "checking"}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") {
+                        e.preventDefault();
+                        void performEmailLookup(form.email);
+                      }
+                    }}
+                  />
+                  <Button
+                    type="button"
+                    onClick={() => void performEmailLookup(form.email)}
+                    disabled={lookupStatus === "checking"}
+                    className="w-full sm:w-auto shrink-0"
+                  >
+                    {lookupStatus === "checking" ? (
+                      <Loader2 className="mr-2 size-4 animate-spin" />
+                    ) : (
+                      <ArrowRight className="mr-2 size-4" />
+                    )}
+                    {lookupStatus === "checking" ? "Checking…" : "Continue"}
+                  </Button>
+                </div>
+
+                {(lookupError || errors["email"]) && (
+                  <p className="text-xs text-destructive">{lookupError || errors["email"]}</p>
+                )}
               </div>
-              {autoFillMessage &&
-                (autoFillMessage.type === "info" ? (
-                  <div className="p-3 rounded-md mt-4 text-sm flex items-start gap-2 bg-sky-50 border border-sky-200 text-sky-800 dark:bg-sky-950/30 dark:border-sky-900/50 dark:text-sky-300">
-                    <Info className="h-4 w-4 shrink-0 mt-0.5" />
-                    <p>{autoFillMessage.text}</p>
+            )}
+
+            {/* State 2: Returning Writer Read-Only Saved Profile Summary Card */}
+            {lookupStatus === "returning" &&
+              isReturningWriter &&
+              !isEditingProfile &&
+              savedProfile && (
+                <div className="mt-4 rounded-xl border border-[#E6D8C3] bg-[#FAF4EA]/70 dark:border-border dark:bg-muted/20 p-4 sm:p-5 space-y-4">
+                  <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#E6D8C3]/80 dark:border-border pb-3.5">
+                    <div className="space-y-1 min-w-0">
+                      <div className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-xs font-semibold text-emerald-800 dark:text-emerald-300">
+                        <CheckCircle2 className="size-3.5 shrink-0" />
+                        <span>Welcome back! Using your saved profile</span>
+                      </div>
+                      <p dir="rtl" className="urdu text-sm text-foreground/90 leading-[2.1]">
+                        خوش آمدید! آپ کی محفوظ شدہ تفصیلات استعمال کی جا رہی ہیں۔
+                      </p>
+                    </div>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      onClick={handleChangeEmail}
+                      className="h-8 px-2.5 text-xs text-muted-foreground hover:text-foreground shrink-0"
+                    >
+                      Change email
+                    </Button>
+                  </div>
+
+                  <dl className="grid gap-3.5 sm:grid-cols-2 text-sm">
+                    <div className="min-w-0">
+                      <dt className="text-[11px] uppercase tracking-wider text-muted-foreground">
+                        Pen Name
+                      </dt>
+                      <dd className="mt-0.5 font-medium text-foreground break-words">
+                        {savedProfile.penName}
+                      </dd>
+                    </div>
+                    <div className="min-w-0">
+                      <dt className="text-[11px] uppercase tracking-wider text-muted-foreground">
+                        Full Name
+                      </dt>
+                      <dd className="mt-0.5 font-medium text-foreground break-words">
+                        {savedProfile.fullName}
+                      </dd>
+                    </div>
+                    <div className="min-w-0">
+                      <dt className="text-[11px] uppercase tracking-wider text-muted-foreground">
+                        Email
+                      </dt>
+                      <dd className="mt-0.5 font-medium text-foreground break-all">
+                        {savedProfile.email}
+                      </dd>
+                    </div>
+                    <div className="min-w-0">
+                      <dt className="text-[11px] uppercase tracking-wider text-muted-foreground">
+                        WhatsApp
+                      </dt>
+                      <dd className="mt-0.5 flex flex-wrap items-center gap-2 font-medium text-foreground">
+                        <span>
+                          {savedProfile.hasWhatsapp
+                            ? savedProfile.whatsappMasked || "Saved"
+                            : "Not provided"}
+                        </span>
+                        <span className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-[10px] font-medium text-muted-foreground">
+                          <ShieldCheck className="size-3 shrink-0" />
+                          Kept private
+                        </span>
+                      </dd>
+                    </div>
+                    {savedProfile.location && (
+                      <div className="min-w-0">
+                        <dt className="text-[11px] uppercase tracking-wider text-muted-foreground">
+                          City / Country
+                        </dt>
+                        <dd className="mt-0.5 font-medium text-foreground break-words">
+                          {savedProfile.location}
+                        </dd>
+                      </div>
+                    )}
+                    {savedProfile.socialMediaLink && (
+                      <div className="min-w-0">
+                        <dt className="text-[11px] uppercase tracking-wider text-muted-foreground">
+                          Social Media Link
+                        </dt>
+                        <dd className="mt-0.5 font-medium text-foreground break-all">
+                          {savedProfile.socialMediaLink}
+                        </dd>
+                      </div>
+                    )}
+                    {savedProfile.bio && (
+                      <div className="sm:col-span-2 min-w-0">
+                        <dt className="text-[11px] uppercase tracking-wider text-muted-foreground">
+                          Bio
+                        </dt>
+                        <dd className="mt-0.5 text-muted-foreground whitespace-pre-wrap break-words leading-relaxed">
+                          {savedProfile.bio}
+                        </dd>
+                      </div>
+                    )}
+                  </dl>
+
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-3.5 border-t border-[#E6D8C3]/80 dark:border-border">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={handleEnterEditMode}
+                      className="w-full sm:w-auto bg-card gap-2"
+                    >
+                      <Pencil className="size-3.5 shrink-0" />
+                      <span>Edit / Update Details</span>
+                      <span dir="rtl" className="urdu text-xs text-muted-foreground leading-none">
+                        (تفصیلات تبدیل کریں)
+                      </span>
+                    </Button>
+                    <p className="text-xs text-muted-foreground">
+                      No changes needed? Scroll straight to Novel Information below.
+                    </p>
+                  </div>
+                </div>
+              )}
+
+            {/* State 3 & State 4: Returning Writer Edit Mode OR New Writer Form */}
+            {((lookupStatus === "returning" &&
+              isReturningWriter &&
+              isEditingProfile &&
+              savedProfile) ||
+              lookupStatus === "new") && (
+              <div className="mt-4 space-y-5">
+                {/* Verified Email Bar */}
+                <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-lg border border-border bg-muted/40 px-3.5 py-2.5">
+                  <div className="flex items-center gap-2 min-w-0 text-sm">
+                    <Mail className="size-4 text-primary shrink-0" />
+                    <span className="font-medium text-foreground break-all">
+                      {isReturningWriter && savedProfile ? savedProfile.email : form.email}
+                    </span>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2 shrink-0">
+                    {isReturningWriter && isEditingProfile && (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={handleCancelEdit}
+                        className="h-8 text-xs"
+                      >
+                        Cancel Edit (Keep Saved Details)
+                      </Button>
+                    )}
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      onClick={handleChangeEmail}
+                      className="h-8 px-2.5 text-xs text-muted-foreground hover:text-foreground"
+                    >
+                      Change email
+                    </Button>
+                  </div>
+                </div>
+
+                {lookupStatus === "new" ? (
+                  <div className="rounded-lg border border-sky-200 bg-sky-50/80 dark:border-sky-900/50 dark:bg-sky-950/30 px-3.5 py-2.5 text-xs sm:text-sm text-sky-900 dark:text-sky-200 flex items-start gap-2">
+                    <Info className="size-4 shrink-0 mt-0.5" />
+                    <p>
+                      New writer — complete your details once and we&apos;ll save them for future
+                      submissions.
+                    </p>
                   </div>
                 ) : (
-                  <p
-                    className={`mt-3 text-sm ${
-                      autoFillMessage.type === "success"
-                        ? "text-primary font-medium"
-                        : autoFillMessage.type === "error"
-                          ? "text-destructive"
-                          : "text-muted-foreground"
-                    }`}
-                  >
-                    {autoFillMessage.text}
-                  </p>
-                ))}
-            </div>
+                  <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3.5 py-2.5 text-xs sm:text-sm text-foreground/90 flex items-start gap-2">
+                    <Info className="size-4 shrink-0 mt-0.5 text-primary" />
+                    <p>
+                      Leaving any optional field blank will keep your existing saved info intact.
+                    </p>
+                  </div>
+                )}
 
-            <div className="mt-5 grid gap-5 sm:grid-cols-2">
-              <Field
-                id="fullName"
-                label={
-                  <>
-                    Full name <span className="text-red-500">*</span>
-                  </>
-                }
-                error={errors["fullName"]}
-              >
-                <Input
-                  id="fullName"
-                  value={form.fullName}
-                  onChange={(e) => set("fullName", e.target.value)}
-                />
-              </Field>
-              <Field
-                id="penName"
-                label={
-                  <>
-                    Pen name <span className="text-red-500">*</span>
-                  </>
-                }
-                hint="The name shown with your novel"
-                error={errors["penName"]}
-              >
-                <Input
-                  id="penName"
-                  value={form.penName}
-                  onChange={(e) => set("penName", e.target.value)}
-                />
-              </Field>
-              <Field
-                id="email"
-                label={
-                  <>
-                    Email address <span className="text-red-500">*</span>
-                  </>
-                }
-                error={errors["email"]}
-              >
-                <Input
-                  id="email"
-                  type="email"
-                  value={form.email}
-                  onChange={(e) => set("email", e.target.value)}
-                />
-              </Field>
-              <Field
-                id="whatsapp"
-                label={
-                  <>
-                    WhatsApp number <span className="text-red-500">*</span>
-                  </>
-                }
-                hint="Kept private — visible only to our team"
-                error={errors["whatsapp"]}
-              >
-                <Input
-                  id="whatsapp"
-                  inputMode="tel"
-                  placeholder="+92 300 0000000"
-                  value={form.whatsapp}
-                  onChange={(e) => set("whatsapp", e.target.value)}
-                />
-              </Field>
-              <Field id="location" label="City / country (optional)" error={errors["location"]}>
-                <Input
-                  id="location"
-                  value={form.location}
-                  onChange={(e) => set("location", e.target.value)}
-                />
-              </Field>
-              <div className="sm:col-span-2">
-                <Field
-                  id="bio"
-                  label="Short writer bio (optional)"
-                  hint="2–4 lines, Urdu or English — This will show on Your Writer Profile."
-                  error={errors["bio"]}
-                >
-                  <Textarea
-                    id="bio"
-                    rows={3}
-                    value={form.bio}
-                    onChange={(e) => set("bio", e.target.value)}
-                  />
-                </Field>
+                <div className="grid gap-5 sm:grid-cols-2">
+                  <Field
+                    id="fullName"
+                    label={
+                      <>
+                        Full name <span className="text-red-500">*</span>
+                      </>
+                    }
+                    error={errors["fullName"]}
+                  >
+                    <Input
+                      id="fullName"
+                      value={form.fullName}
+                      onChange={(e) => set("fullName", e.target.value)}
+                    />
+                  </Field>
+                  <Field
+                    id="penName"
+                    label={
+                      <>
+                        Pen name <span className="text-red-500">*</span>
+                      </>
+                    }
+                    hint="The name shown with your novel"
+                    error={errors["penName"]}
+                  >
+                    <Input
+                      id="penName"
+                      value={form.penName}
+                      onChange={(e) => set("penName", e.target.value)}
+                    />
+                  </Field>
+                  <Field
+                    id="whatsapp"
+                    label={
+                      isReturningWriter && savedProfile?.hasWhatsapp ? (
+                        "WhatsApp number (optional — keep saved)"
+                      ) : (
+                        <>
+                          WhatsApp number <span className="text-red-500">*</span>
+                        </>
+                      )
+                    }
+                    hint="Kept private — visible only to our team"
+                    error={errors["whatsapp"]}
+                  >
+                    <Input
+                      id="whatsapp"
+                      inputMode="tel"
+                      placeholder={
+                        isReturningWriter && savedProfile?.hasWhatsapp
+                          ? `Leave blank to keep saved (${savedProfile.whatsappMasked || "saved"})`
+                          : "+92 300 0000000"
+                      }
+                      value={form.whatsapp}
+                      onChange={(e) => set("whatsapp", e.target.value)}
+                    />
+                  </Field>
+                  <Field id="location" label="City / country (optional)" error={errors["location"]}>
+                    <Input
+                      id="location"
+                      value={form.location}
+                      onChange={(e) => set("location", e.target.value)}
+                    />
+                  </Field>
+                  <div className="sm:col-span-2">
+                    <Field
+                      id="bio"
+                      label="Short writer bio (optional)"
+                      hint="2–4 lines, Urdu or English — This will show on Your Writer Profile."
+                      error={errors["bio"]}
+                    >
+                      <Textarea
+                        id="bio"
+                        rows={3}
+                        value={form.bio}
+                        onChange={(e) => set("bio", e.target.value)}
+                      />
+                    </Field>
+                  </div>
+                  <div className="sm:col-span-2">
+                    <Field
+                      id="socialMediaLink"
+                      label="Social Media Link (optional)"
+                      hint="We will add this Social Media Handle on Your Novel Post."
+                      error={errors["socialMediaLink"]}
+                    >
+                      <Input
+                        id="socialMediaLink"
+                        placeholder="e.g. facebook.com/yourprofile or instagram.com/yourprofile"
+                        value={form.socialMediaLink}
+                        onChange={(e) => set("socialMediaLink", e.target.value)}
+                      />
+                    </Field>
+                  </div>
+                </div>
               </div>
-              <div className="sm:col-span-2">
-                <Field
-                  id="socialMediaLink"
-                  label="Social Media Link (optional)"
-                  hint="We will add this Social Media Handle on Your Novel Post."
-                  error={errors["socialMediaLink"]}
-                >
-                  <Input
-                    id="socialMediaLink"
-                    placeholder="e.g. facebook.com/yourprofile or instagram.com/yourprofile"
-                    value={form.socialMediaLink}
-                    onChange={(e) => set("socialMediaLink", e.target.value)}
-                  />
-                </Field>
-              </div>
-            </div>
+            )}
           </section>
 
           <section className="rounded-xl border border-border bg-card p-4 sm:p-6 shadow-soft">

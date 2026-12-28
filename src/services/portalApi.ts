@@ -23,13 +23,22 @@ import type {
   EmailBroadcastLogInsert,
 } from "@/lib/supabase.types";
 
+// ── Helpers ───────────────────────────────────────────────────────────────────
+
+function getErrorMessage(err: unknown, fallback: string): string {
+  if (err && typeof err === "object" && "message" in err && typeof err.message === "string") {
+    return err.message || fallback;
+  }
+  return fallback;
+}
+
 // ── Public Types ──────────────────────────────────────────────────────────────
 
 export type SubmissionInput = {
   fullName: string;
   penName: string;
   email: string;
-  whatsapp: string;
+  whatsapp?: string | undefined;
   location?: string | undefined;
   bio?: string | undefined;
   socialMediaLink?: string | undefined;
@@ -45,7 +54,23 @@ export type SubmissionInput = {
   /** Actual File object for Drive upload (optional) */
   coverFile?: File | undefined;
   episodeCount?: number | undefined;
+  updateWriter?: boolean | undefined;
 };
+
+export type WriterLookupResult =
+  | {
+      found: true;
+      fullName: string;
+      penName: string;
+      bio: string;
+      socialMediaLink: string;
+      location: string;
+      hasWhatsapp: boolean;
+      whatsappMasked: string;
+    }
+  | {
+      found: false;
+    };
 
 export type SubmissionRecord = {
   submissionId: string;
@@ -217,7 +242,7 @@ export async function uploadFileToScript(
         base64Data,
         episodeNumber,
       }),
-      signal: signal as any,
+      ...(signal ? { signal } : {}),
     });
 
     if (!res.ok) {
@@ -235,11 +260,14 @@ export async function uploadFileToScript(
       fileUrl: data.fileUrl,
       downloadUrl: data.downloadUrl,
     };
-  } catch (err: any) {
-    if (err.name === "AbortError") {
+  } catch (err: unknown) {
+    if (err instanceof Error && err.name === "AbortError") {
       return { success: false, error: "Upload timed out" };
     }
-    return { success: false, error: err?.message || "Failed to communicate with upload service." };
+    return {
+      success: false,
+      error: getErrorMessage(err, "Failed to communicate with upload service."),
+    };
   }
 }
 
@@ -273,8 +301,8 @@ export async function renamePostFolder(token: string, title: string): Promise<Ap
     }
 
     return { success: true, data: null };
-  } catch (err: any) {
-    return { success: false, error: err?.message || "Failed to communicate with API." };
+  } catch (err: unknown) {
+    return { success: false, error: getErrorMessage(err, "Failed to communicate with API.") };
   }
 }
 
@@ -321,8 +349,11 @@ export async function updateSubmissionFiles(
 
     if (error) return { success: false, error: error.message };
     return { success: true, data: null };
-  } catch (err: any) {
-    return { success: false, error: err?.message || "Failed to update file details in database." };
+  } catch (err: unknown) {
+    return {
+      success: false,
+      error: getErrorMessage(err, "Failed to update file details in database."),
+    };
   }
 }
 
@@ -347,8 +378,11 @@ export async function updateEpisodeFile(
 
     if (error) return { success: false, error: error.message };
     return { success: true, data: null };
-  } catch (err: any) {
-    return { success: false, error: err?.message || "Failed to update episode in database." };
+  } catch (err: unknown) {
+    return {
+      success: false,
+      error: getErrorMessage(err, "Failed to update episode in database."),
+    };
   }
 }
 
@@ -390,8 +424,8 @@ export async function saveEpisodeRecord(
 
     if (error) return { success: false, error: error.message };
     return { success: true, data: null };
-  } catch (err: any) {
-    return { success: false, error: err?.message || "Failed to save episode record." };
+  } catch (err: unknown) {
+    return { success: false, error: getErrorMessage(err, "Failed to save episode record.") };
   }
 }
 
@@ -430,8 +464,8 @@ export async function addEpisodesToSubmission(
       }
     }
     return { success: true, data: null };
-  } catch (err: any) {
-    return { success: false, error: err?.message || "Failed to add episodes." };
+  } catch (err: unknown) {
+    return { success: false, error: getErrorMessage(err, "Failed to add episodes.") };
   }
 }
 
@@ -458,8 +492,8 @@ export async function publishEpisodes(
       return { success: false, error: error.message };
     }
     return { success: true, data: null };
-  } catch (err: any) {
-    return { success: false, error: err?.message || "Failed to publish episodes." };
+  } catch (err: unknown) {
+    return { success: false, error: getErrorMessage(err, "Failed to publish episodes.") };
   }
 }
 
@@ -519,14 +553,28 @@ export async function sendNotificationEmail(
     }
 
     return { success: true, data: null };
-  } catch (err: any) {
-    return { success: false, error: err?.message || "Failed to communicate with email service." };
+  } catch (err: unknown) {
+    return {
+      success: false,
+      error: getErrorMessage(err, "Failed to communicate with email service."),
+    };
   }
 }
 
 // ── Public: submitNovel ───────────────────────────────────────────────────────
 
 export async function submitNovel(input: SubmissionInput): Promise<ApiResult<SubmissionRecord>> {
+  const normalizedEmail = input.email.trim().toLowerCase();
+  const fullName = input.fullName.trim();
+  const penName = (input.penName || input.fullName).trim();
+  const whatsapp = input.whatsapp?.trim() || null;
+  const bio = input.bio?.trim() || null;
+  const socialMediaLink = input.socialMediaLink?.trim() || null;
+  const location = input.location?.trim() || null;
+  const novelTitle = input.novelTitle.trim();
+  const synopsis = input.synopsis.trim() || null;
+  const updateWriter = input.updateWriter ?? true;
+
   // Demo mode fallback
   if (!isSupabaseConfigured) {
     await new Promise((r) => setTimeout(r, 700));
@@ -534,8 +582,8 @@ export async function submitNovel(input: SubmissionInput): Promise<ApiResult<Sub
     if (
       rows.some(
         (r) =>
-          r.email.toLowerCase() === input.email.toLowerCase() &&
-          r.novelTitle.trim().toLowerCase() === input.novelTitle.trim().toLowerCase(),
+          r.email.trim().toLowerCase() === normalizedEmail &&
+          r.novelTitle.trim().toLowerCase() === novelTitle.toLowerCase(),
       )
     ) {
       return {
@@ -546,9 +594,9 @@ export async function submitNovel(input: SubmissionInput): Promise<ApiResult<Sub
     const now = new Date().toISOString();
     const record: SubmissionRecord = {
       submissionId: nextDemoId(rows),
-      email: input.email,
-      novelTitle: input.novelTitle,
-      penName: input.penName || input.fullName,
+      email: normalizedEmail,
+      novelTitle,
+      penName: penName || fullName,
       genre: input.genre,
       submittedAt: now,
       lastUpdated: now,
@@ -564,23 +612,24 @@ export async function submitNovel(input: SubmissionInput): Promise<ApiResult<Sub
     // Call the submit_novel DB function (atomic writer upsert + submission insert)
     // Files are uploaded and references updated post-creation
     const { data, error } = await supabase.rpc("submit_novel", {
-      p_full_name: input.fullName,
-      p_pen_name: input.penName || input.fullName,
-      p_email: input.email,
-      p_whatsapp: input.whatsapp,
-      p_bio: input.bio ?? null,
-      p_social_media_link: input.socialMediaLink ?? null,
-      p_location: input.location ?? null,
-      p_novel_title: input.novelTitle,
+      p_full_name: fullName,
+      p_pen_name: penName,
+      p_email: normalizedEmail,
+      p_whatsapp: whatsapp,
+      p_bio: bio,
+      p_social_media_link: socialMediaLink,
+      p_location: location,
+      p_novel_title: novelTitle,
       p_genre: input.genre || null,
       p_novel_status: input.novelStatus,
       p_language: input.language ?? "Urdu",
-      p_description: input.synopsis || null,
+      p_description: synopsis,
       p_manuscript_drive_url: null,
       p_manuscript_drive_file_id: null,
       p_cover_drive_url: null,
       p_cover_drive_file_id: null,
       p_episode_count: input.episodeCount ?? null,
+      p_update_writer: updateWriter,
     });
 
     if (error) {
@@ -599,9 +648,9 @@ export async function submitNovel(input: SubmissionInput): Promise<ApiResult<Sub
       success: true,
       data: {
         submissionId: result.submission_code,
-        email: input.email,
-        novelTitle: input.novelTitle,
-        penName: input.penName || input.fullName,
+        email: normalizedEmail,
+        novelTitle,
+        penName: penName || fullName,
         genre: input.genre,
         submittedAt: result.submission_date,
         lastUpdated: result.submission_date,
@@ -668,7 +717,7 @@ export async function trackSubmission(
       manuscript_upload_failed: boolean;
       cover_upload_failed: boolean;
       episode_count: number | null;
-      episodes: any;
+      episodes: SubmissionRecord["episodes"] | null;
       estimated_publish_at: string | null;
     }>;
 
@@ -750,8 +799,8 @@ export async function deleteSubmission(
             console.warn("Drive folder deletion failed:", data.error);
           }
         }
-      } catch (err: any) {
-        console.warn("Error calling Apps Script to delete folder:", err?.message);
+      } catch (err: unknown) {
+        console.warn("Error calling Apps Script to delete folder:", getErrorMessage(err, ""));
         // We log the error but still proceed to delete the DB row, as the DB should be the single source of truth.
       }
     }
@@ -765,8 +814,11 @@ export async function deleteSubmission(
     }
 
     return { success: true, data: null };
-  } catch (err: any) {
-    return { success: false, error: err?.message || "Failed to delete submission." };
+  } catch (err: unknown) {
+    return {
+      success: false,
+      error: getErrorMessage(err, "Failed to delete submission."),
+    };
   }
 }
 
@@ -859,43 +911,72 @@ export async function getSubmissionsByEmail(
 }
 
 // ── Public: getWriterInfoByEmail ─────────────────────────────────────────────
-// Looks up an existing writer's information by email for auto-filling the form.
+// Looks up an existing writer's privacy-safe profile by email for the
+// email-first submission flow (never returns raw WhatsApp numbers).
 
-export async function getWriterInfoByEmail(email: string): Promise<ApiResult<Partial<WriterRow>>> {
+export async function getWriterInfoByEmail(email: string): Promise<ApiResult<WriterLookupResult>> {
+  const normalizedEmail = email.trim().toLowerCase();
+
   // Demo mode fallback
   if (!isSupabaseConfigured) {
     await new Promise((r) => setTimeout(r, 400));
     const all = readStore();
-    const match = all.find((r) => r.email.trim().toLowerCase() === email.trim().toLowerCase());
+    const match = all.find((r) => r.email.trim().toLowerCase() === normalizedEmail);
     if (match) {
       return {
         success: true,
         data: {
-          full_name: match.penName, // In demo mode, fullName isn't always distinct in store
-          pen_name: match.penName,
-          whatsapp: "",
+          found: true,
+          fullName: match.penName, // In demo mode, fullName isn't always distinct in store
+          penName: match.penName,
           bio: "",
-          social_media_link: "",
+          socialMediaLink: "",
+          location: "",
+          hasWhatsapp: false,
+          whatsappMasked: "",
         },
       };
     }
-    return { success: false, error: "Not found" };
+    return { success: true, data: { found: false } };
   }
 
   try {
     const { data, error } = await supabase.rpc("get_writer_info_by_email", {
-      p_email: email.trim().toLowerCase(),
+      p_email: normalizedEmail,
     });
 
     if (error) {
       return { success: false, error: error.message };
     }
 
-    if (!data || data.length === 0) {
-      return { success: false, error: "Not found" };
+    const rows = (data ?? []) as Array<{
+      full_name: string;
+      pen_name: string | null;
+      bio: string | null;
+      social_media_link: string | null;
+      location: string | null;
+      has_whatsapp: boolean;
+      whatsapp_masked: string | null;
+    }>;
+
+    const row = rows[0];
+    if (!row) {
+      return { success: true, data: { found: false } };
     }
 
-    return { success: true, data: data[0] as Partial<WriterRow> };
+    return {
+      success: true,
+      data: {
+        found: true,
+        fullName: row.full_name ?? "",
+        penName: row.pen_name ?? "",
+        bio: row.bio ?? "",
+        socialMediaLink: row.social_media_link ?? "",
+        location: row.location ?? "",
+        hasWhatsapp: Boolean(row.has_whatsapp),
+        whatsappMasked: row.whatsapp_masked ?? "",
+      },
+    };
   } catch {
     return { success: false, error: "Network error. Please try again." };
   }
@@ -958,8 +1039,11 @@ export async function updateSubmissionStatus(
     const { error } = await supabase.from("submissions").update(updates).eq("id", id);
     if (error) return { success: false, error: error.message };
     return { success: true, data: null };
-  } catch (err: any) {
-    return { success: false, error: err?.message || "Failed to update submission status." };
+  } catch (err: unknown) {
+    return {
+      success: false,
+      error: getErrorMessage(err, "Failed to update submission status."),
+    };
   }
 }
 
@@ -1007,8 +1091,8 @@ export async function getSiteSettings(): Promise<ApiResult<SiteSettingsRow>> {
         ...data,
       } as SiteSettingsRow,
     };
-  } catch (err: any) {
-    return { success: false, error: err?.message || "Failed to load site settings." };
+  } catch (err: unknown) {
+    return { success: false, error: getErrorMessage(err, "Failed to load site settings.") };
   }
 }
 
@@ -1040,8 +1124,8 @@ export async function updateContactAndWidgetSettings(
 
     if (error) return { success: false, error: error.message };
     return { success: true, data: null };
-  } catch (err: any) {
-    return { success: false, error: err?.message || "Failed to save contact settings." };
+  } catch (err: unknown) {
+    return { success: false, error: getErrorMessage(err, "Failed to save contact settings.") };
   }
 }
 
@@ -1072,8 +1156,8 @@ export async function getSubmissionSettings(): Promise<ApiResult<SiteSettings>> 
     }
 
     return { success: true, data };
-  } catch (err: any) {
-    return { success: false, error: err?.message || "Failed to load settings." };
+  } catch (err: unknown) {
+    return { success: false, error: getErrorMessage(err, "Failed to load settings.") };
   }
 }
 
@@ -1099,8 +1183,8 @@ export async function updateSubmissionSettings(
 
     if (error) return { success: false, error: error.message };
     return { success: true, data: null };
-  } catch (err: any) {
-    return { success: false, error: err?.message || "Failed to save settings." };
+  } catch (err: unknown) {
+    return { success: false, error: getErrorMessage(err, "Failed to save settings.") };
   }
 }
 
@@ -1146,8 +1230,11 @@ export async function getNotificationSettings(): Promise<ApiResult<NotificationS
     }
 
     return { success: true, data };
-  } catch (err: any) {
-    return { success: false, error: err?.message || "Failed to load notification settings." };
+  } catch (err: unknown) {
+    return {
+      success: false,
+      error: getErrorMessage(err, "Failed to load notification settings."),
+    };
   }
 }
 
@@ -1191,8 +1278,11 @@ export async function updateNotificationSettings(
 
     if (error) return { success: false, error: error.message };
     return { success: true, data: null };
-  } catch (err: any) {
-    return { success: false, error: err?.message || "Failed to save notification settings." };
+  } catch (err: unknown) {
+    return {
+      success: false,
+      error: getErrorMessage(err, "Failed to save notification settings."),
+    };
   }
 }
 
@@ -1212,8 +1302,8 @@ export async function updateCustomHeadCode(customHeadCode: string): Promise<ApiR
 
     if (error) return { success: false, error: error.message };
     return { success: true, data: null };
-  } catch (err: any) {
-    return { success: false, error: err?.message || "Failed to save custom head code." };
+  } catch (err: unknown) {
+    return { success: false, error: getErrorMessage(err, "Failed to save custom head code.") };
   }
 }
 
@@ -1257,8 +1347,8 @@ export async function getWriterWithSubmissions(
         submissions: (submissionsRes.data ?? []) as SubmissionRow[],
       },
     };
-  } catch (err: any) {
-    return { success: false, error: err?.message || "Could not load writer detail." };
+  } catch (err: unknown) {
+    return { success: false, error: getErrorMessage(err, "Could not load writer detail.") };
   }
 }
 
@@ -1297,8 +1387,11 @@ export async function setFeaturedWriter(
     }
 
     return { success: true, data: null };
-  } catch (err: any) {
-    return { success: false, error: err?.message || "Failed to update featured writer settings." };
+  } catch (err: unknown) {
+    return {
+      success: false,
+      error: getErrorMessage(err, "Failed to update featured writer settings."),
+    };
   }
 }
 
@@ -1334,8 +1427,8 @@ export async function getPublishedPosts(): Promise<ApiResult<PostRow[]>> {
       .order("created_at", { ascending: false });
     if (error) throw error;
     return { success: true, data: (data ?? []) as PostRow[] };
-  } catch (err: any) {
-    return { success: false, error: err?.message || "Could not load posts." };
+  } catch (err: unknown) {
+    return { success: false, error: getErrorMessage(err, "Could not load posts.") };
   }
 }
 
@@ -1366,8 +1459,8 @@ export async function getPostBySlug(slug: string): Promise<ApiResult<PostRow | n
       .maybeSingle();
     if (error) throw error;
     return { success: true, data: data as PostRow | null };
-  } catch (err: any) {
-    return { success: false, error: err?.message || "Could not load post." };
+  } catch (err: unknown) {
+    return { success: false, error: getErrorMessage(err, "Could not load post.") };
   }
 }
 
@@ -1382,8 +1475,8 @@ export async function getAllPosts(): Promise<ApiResult<PostRow[]>> {
       .order("created_at", { ascending: false });
     if (error) throw error;
     return { success: true, data: (data ?? []) as PostRow[] };
-  } catch (err: any) {
-    return { success: false, error: err?.message || "Could not load posts." };
+  } catch (err: unknown) {
+    return { success: false, error: getErrorMessage(err, "Could not load posts.") };
   }
 }
 
@@ -1393,8 +1486,8 @@ export async function getAdminPostById(id: string): Promise<ApiResult<PostRow | 
     const { data, error } = await supabase.from("posts").select("*").eq("id", id).maybeSingle();
     if (error) throw error;
     return { success: true, data: data as PostRow | null };
-  } catch (err: any) {
-    return { success: false, error: err?.message || "Could not load post." };
+  } catch (err: unknown) {
+    return { success: false, error: getErrorMessage(err, "Could not load post.") };
   }
 }
 
@@ -1404,8 +1497,8 @@ export async function createPost(post: Partial<PostRow>): Promise<ApiResult<Post
     const { data, error } = await supabase.from("posts").insert(post).select().single();
     if (error) throw error;
     return { success: true, data: data as PostRow };
-  } catch (err: any) {
-    return { success: false, error: err?.message || "Could not create post." };
+  } catch (err: unknown) {
+    return { success: false, error: getErrorMessage(err, "Could not create post.") };
   }
 }
 
@@ -1418,8 +1511,8 @@ export async function updatePost(id: string, updates: Partial<PostRow>): Promise
       .eq("id", id);
     if (error) throw error;
     return { success: true, data: null };
-  } catch (err: any) {
-    return { success: false, error: err?.message || "Could not update post." };
+  } catch (err: unknown) {
+    return { success: false, error: getErrorMessage(err, "Could not update post.") };
   }
 }
 
@@ -1429,8 +1522,8 @@ export async function deletePost(id: string): Promise<ApiResult<null>> {
     const { error } = await supabase.from("posts").delete().eq("id", id);
     if (error) throw error;
     return { success: true, data: null };
-  } catch (err: any) {
-    return { success: false, error: err?.message || "Could not delete post." };
+  } catch (err: unknown) {
+    return { success: false, error: getErrorMessage(err, "Could not delete post.") };
   }
 }
 
@@ -1464,8 +1557,8 @@ export async function getEpisodeMinimumExceptions(): Promise<ApiResult<EpisodeMi
       .order("added_at", { ascending: false });
     if (error) throw error;
     return { success: true, data: (data ?? []) as EpisodeMinimumException[] };
-  } catch (err: any) {
-    return { success: false, error: err?.message || "Could not load exceptions." };
+  } catch (err: unknown) {
+    return { success: false, error: getErrorMessage(err, "Could not load exceptions.") };
   }
 }
 
@@ -1485,8 +1578,8 @@ export async function addEpisodeMinimumException(
       throw error;
     }
     return { success: true, data: null };
-  } catch (err: any) {
-    return { success: false, error: err?.message || "Could not add exception." };
+  } catch (err: unknown) {
+    return { success: false, error: getErrorMessage(err, "Could not add exception.") };
   }
 }
 
@@ -1496,8 +1589,8 @@ export async function removeEpisodeMinimumException(id: string): Promise<ApiResu
     const { error } = await supabase.from("episode_minimum_exceptions").delete().eq("id", id);
     if (error) throw error;
     return { success: true, data: null };
-  } catch (err: any) {
-    return { success: false, error: err?.message || "Could not remove exception." };
+  } catch (err: unknown) {
+    return { success: false, error: getErrorMessage(err, "Could not remove exception.") };
   }
 }
 
@@ -1551,10 +1644,10 @@ export async function getFeaturedWriterBySlug(
     if (error) throw error;
     const rows = (data ?? []) as FeaturedWriterPublic[];
     return { success: true, data: rows[0] ?? null };
-  } catch (err: any) {
+  } catch (err: unknown) {
     return {
       success: false,
-      error: err?.message || "Could not load featured writer.",
+      error: getErrorMessage(err, "Could not load featured writer."),
     };
   }
 }
@@ -1573,9 +1666,9 @@ export async function getAdminSpotlights(): Promise<ApiResult<AdminSpotlight[]>>
       .select("*, writers(id, full_name, pen_name, email)")
       .order("created_at", { ascending: false });
     if (error) throw error;
-    return { success: true, data: data as any as AdminSpotlight[] };
-  } catch (err: any) {
-    return { success: false, error: err?.message || "Could not load spotlights." };
+    return { success: true, data: data as unknown as AdminSpotlight[] };
+  } catch (err: unknown) {
+    return { success: false, error: getErrorMessage(err, "Could not load spotlights.") };
   }
 }
 
@@ -1588,9 +1681,9 @@ export async function getAdminSpotlightById(id: string): Promise<ApiResult<Admin
       .eq("id", id)
       .single();
     if (error) throw error;
-    return { success: true, data: data as any as AdminSpotlight };
-  } catch (err: any) {
-    return { success: false, error: err?.message || "Could not load spotlight." };
+    return { success: true, data: data as unknown as AdminSpotlight };
+  } catch (err: unknown) {
+    return { success: false, error: getErrorMessage(err, "Could not load spotlight.") };
   }
 }
 
@@ -1600,8 +1693,8 @@ export async function createSpotlight(data: Partial<WriterSpotlightRow>): Promis
     const { error } = await supabase.from("writer_spotlights").insert(data);
     if (error) throw error;
     return { success: true, data: null };
-  } catch (err: any) {
-    return { success: false, error: err?.message || "Failed to create spotlight." };
+  } catch (err: unknown) {
+    return { success: false, error: getErrorMessage(err, "Failed to create spotlight.") };
   }
 }
 
@@ -1614,8 +1707,8 @@ export async function updateSpotlight(
     const { error } = await supabase.from("writer_spotlights").update(data).eq("id", id);
     if (error) throw error;
     return { success: true, data: null };
-  } catch (err: any) {
-    return { success: false, error: err?.message || "Failed to update spotlight." };
+  } catch (err: unknown) {
+    return { success: false, error: getErrorMessage(err, "Failed to update spotlight.") };
   }
 }
 
@@ -1625,8 +1718,8 @@ export async function deleteSpotlight(id: string): Promise<ApiResult<null>> {
     const { error } = await supabase.from("writer_spotlights").delete().eq("id", id);
     if (error) throw error;
     return { success: true, data: null };
-  } catch (err: any) {
-    return { success: false, error: err?.message || "Failed to delete spotlight." };
+  } catch (err: unknown) {
+    return { success: false, error: getErrorMessage(err, "Failed to delete spotlight.") };
   }
 }
 
@@ -1638,8 +1731,8 @@ export async function getSpotlightsList() {
     const { data, error } = await supabase.rpc("get_spotlights_list");
     if (error) throw error;
     return { success: true, data: data || [] };
-  } catch (err: any) {
-    return { success: false, error: err?.message || "Could not load spotlights." };
+  } catch (err: unknown) {
+    return { success: false, error: getErrorMessage(err, "Could not load spotlights.") };
   }
 }
 
@@ -1651,8 +1744,8 @@ export async function getSpotlightBySlug(slug: string) {
     });
     if (error) throw error;
     return { success: true, data: data && data.length > 0 ? data[0] : null };
-  } catch (err: any) {
-    return { success: false, error: err?.message || "Could not load spotlight." };
+  } catch (err: unknown) {
+    return { success: false, error: getErrorMessage(err, "Could not load spotlight.") };
   }
 }
 
