@@ -1474,15 +1474,15 @@ export default function SubmitPage() {
                       )}
                     </dl>
 
-                    {/* Compact Bio Preview */}
+                    {/* Saved Bio */}
                     {savedProfile.bio.trim() && (
                       <div className="border-t border-[#EAE0D2] dark:border-border pt-3.5 min-w-0">
                         <p
                           dir="auto"
                           className={
                             isPredominantlyUrdu(savedProfile.bio)
-                              ? "urdu text-right text-[15.5px] sm:text-base leading-[2.15] text-[#4A3B2F] dark:text-muted-foreground [unicode-bidi:plaintext] line-clamp-3 break-words"
-                              : "text-sm leading-relaxed text-[#4A3B2F] dark:text-muted-foreground [unicode-bidi:plaintext] line-clamp-3 break-words"
+                              ? "urdu text-right text-[15.5px] sm:text-base leading-[2.15] text-[#4A3B2F] dark:text-muted-foreground [unicode-bidi:plaintext] whitespace-pre-line py-0.5 break-words"
+                              : "text-sm leading-relaxed text-[#4A3B2F] dark:text-muted-foreground [unicode-bidi:plaintext] whitespace-pre-line py-0.5 break-words"
                           }
                         >
                           {savedProfile.bio}
