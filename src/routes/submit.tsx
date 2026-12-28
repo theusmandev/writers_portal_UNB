@@ -17,7 +17,6 @@ import {
   Download,
   ArrowRight,
   Pencil,
-  ShieldCheck,
   Mail,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -57,6 +56,30 @@ function formatBytes(bytes: number, decimals = 1) {
   const i = Math.floor(Math.log(bytes) / Math.log(k));
   return `${parseFloat((bytes / Math.pow(k, i)).toFixed(dm))} ${sizes[i]}`;
 }
+
+const URDU_CHAR_GLOBAL_REGEX = /[\u0600-\u06FF]/g;
+const LATIN_CHAR_GLOBAL_REGEX = /[A-Za-z]/g;
+
+function isPredominantlyUrdu(text: string): boolean {
+  const urduCount = (text.match(URDU_CHAR_GLOBAL_REGEX) || []).length;
+  const latinCount = (text.match(LATIN_CHAR_GLOBAL_REGEX) || []).length;
+  return urduCount > 0 && urduCount >= latinCount;
+}
+
+function formatDisplaySocialUrl(url: string): string {
+  const trimmed = url.trim();
+  if (!trimmed) return "";
+  return (
+    trimmed
+      .replace(/^https?:\/\//i, "")
+      .replace(/^www\./i, "")
+      .split(/[?#]/)[0]
+      ?.replace(/\/+$/, "") || trimmed
+  );
+}
+
+const SECONDARY_ACTION_BTN_CLASS =
+  "inline-flex min-h-[36px] items-center justify-center gap-1.5 rounded-lg border border-[#D8C8B4] bg-white px-3.5 py-2 text-xs sm:text-sm font-medium text-[#2B1E14] shadow-2xs transition hover:border-[#B99C7B] hover:bg-[#FAF4EA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 disabled:pointer-events-none disabled:opacity-50 dark:border-border dark:bg-card dark:text-foreground dark:hover:bg-muted";
 
 const emailFieldSchema = z
   .string()
@@ -1287,60 +1310,63 @@ export default function SubmitPage() {
             {(lookupStatus === "idle" ||
               lookupStatus === "checking" ||
               lookupStatus === "error") && (
-              <div className="mt-4 rounded-xl border border-primary/20 bg-primary/5 p-4 sm:p-5 space-y-3">
-                <div className="space-y-1">
-                  <Label htmlFor="email" className="text-sm font-medium text-foreground">
+              <div className="mt-4 rounded-xl border border-[#EAE0D2] bg-[#FAF6EE]/65 dark:border-border dark:bg-muted/20 p-4 sm:p-5 space-y-3.5">
+                <p
+                  dir="rtl"
+                  className="urdu text-right text-[15px] sm:text-base leading-[2.1] text-[#2B1E14] dark:text-foreground"
+                >
+                  نئے ہوں یا پرانے مصنف، بس اپنا ای میل درج کریں۔ پرانے مصنفین کی محفوظ تفصیلات خود
+                  بخود آ جائیں گی۔
+                </p>
+
+                <div className="space-y-2">
+                  <Label
+                    htmlFor="email"
+                    className="text-sm font-medium text-[#2B1E14] dark:text-foreground"
+                  >
                     Email address <span className="text-red-500">*</span>
                   </Label>
-                  <p className="text-xs sm:text-sm text-muted-foreground">
-                    Enter your email to begin — returning writers&apos; details load automatically.
-                  </p>
-                  <p dir="rtl" className="urdu text-sm text-foreground/90 leading-[2.1]">
-                    نئے ہوں یا پرانے مصنف — بس اپنا ای میل درج کریں۔ اگر آپ پہلے ناول جمع کروا چکے
-                    ہیں تو آپ کی محفوظ تفصیلات خود بخود آ جائیں گی۔
-                  </p>
-                </div>
-
-                <div className="flex flex-col sm:flex-row gap-3">
-                  <Input
-                    id="email"
-                    type="email"
-                    autoComplete="email"
-                    placeholder="writer@example.com"
-                    value={form.email}
-                    onChange={(e) => {
-                      set("email", e.target.value);
-                      if (lookupError) setLookupError(null);
-                      if (errors["email"]) {
-                        setErrors((prev) => {
-                          const next = { ...prev };
-                          delete next["email"];
-                          return next;
-                        });
-                      }
-                    }}
-                    className="bg-background sm:max-w-sm"
-                    disabled={lookupStatus === "checking"}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter") {
-                        e.preventDefault();
-                        void performEmailLookup(form.email);
-                      }
-                    }}
-                  />
-                  <Button
-                    type="button"
-                    onClick={() => void performEmailLookup(form.email)}
-                    disabled={lookupStatus === "checking"}
-                    className="w-full sm:w-auto shrink-0"
-                  >
-                    {lookupStatus === "checking" ? (
-                      <Loader2 className="mr-2 size-4 animate-spin" />
-                    ) : (
-                      <ArrowRight className="mr-2 size-4" />
-                    )}
-                    {lookupStatus === "checking" ? "Checking…" : "Continue"}
-                  </Button>
+                  <div className="flex flex-col sm:flex-row gap-3">
+                    <Input
+                      id="email"
+                      type="email"
+                      autoComplete="email"
+                      placeholder="writer@example.com"
+                      value={form.email}
+                      onChange={(e) => {
+                        set("email", e.target.value);
+                        if (lookupError) setLookupError(null);
+                        if (errors["email"]) {
+                          setErrors((prev) => {
+                            const next = { ...prev };
+                            delete next["email"];
+                            return next;
+                          });
+                        }
+                      }}
+                      className="bg-white dark:bg-background border-[#D8C8B4] dark:border-input sm:flex-1"
+                      disabled={lookupStatus === "checking"}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") {
+                          e.preventDefault();
+                          void performEmailLookup(form.email);
+                        }
+                      }}
+                    />
+                    <Button
+                      type="button"
+                      onClick={() => void performEmailLookup(form.email)}
+                      disabled={lookupStatus === "checking"}
+                      className="w-full sm:w-auto shrink-0"
+                    >
+                      {lookupStatus === "checking" ? (
+                        <Loader2 className="mr-2 size-4 animate-spin" />
+                      ) : (
+                        <ArrowRight className="mr-2 size-4" />
+                      )}
+                      {lookupStatus === "checking" ? "Checking…" : "Continue"}
+                    </Button>
+                  </div>
                 </div>
 
                 {(lookupError || errors["email"]) && (
@@ -1354,118 +1380,124 @@ export default function SubmitPage() {
               isReturningWriter &&
               !isEditingProfile &&
               savedProfile && (
-                <div className="mt-4 rounded-xl border border-[#E6D8C3] bg-[#FAF4EA]/70 dark:border-border dark:bg-muted/20 p-4 sm:p-5 space-y-4">
-                  <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#E6D8C3]/80 dark:border-border pb-3.5">
-                    <div className="space-y-1 min-w-0">
-                      <div className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-xs font-semibold text-emerald-800 dark:text-emerald-300">
-                        <CheckCircle2 className="size-3.5 shrink-0" />
-                        <span>Welcome back! Using your saved profile</span>
-                      </div>
-                      <p dir="rtl" className="urdu text-sm text-foreground/90 leading-[2.1]">
-                        خوش آمدید! آپ کی محفوظ شدہ تفصیلات استعمال کی جا رہی ہیں۔
-                      </p>
-                    </div>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      onClick={handleChangeEmail}
-                      className="h-8 px-2.5 text-xs text-muted-foreground hover:text-foreground shrink-0"
-                    >
-                      Change email
-                    </Button>
+                <div className="mt-4 rounded-xl border border-[#E6DDD0] bg-[#FAF6EE]/65 dark:border-border dark:bg-muted/20 p-4 sm:p-5 space-y-4">
+                  {/* Calm Urdu Confirmation Strip */}
+                  <div
+                    dir="rtl"
+                    className="flex items-start gap-2.5 border-b border-[#EAE0D2] dark:border-border pb-3.5 text-right"
+                  >
+                    <CheckCircle2 className="size-4 shrink-0 text-[#2E6F40] mt-2" />
+                    <p className="urdu text-[15px] sm:text-base leading-[2.1] text-[#2B1E14] dark:text-foreground">
+                      خوش آمدید! آپ کی محفوظ تفصیلات شامل کر لی گئی ہیں۔ اگر کوئی تبدیلی نہیں کرنی
+                      تو نیچے ناول کی تفصیلات درج کریں۔
+                    </p>
                   </div>
 
-                  <dl className="grid gap-3.5 sm:grid-cols-2 text-sm">
-                    <div className="min-w-0">
-                      <dt className="text-[11px] uppercase tracking-wider text-muted-foreground">
-                        Pen Name
-                      </dt>
-                      <dd className="mt-0.5 font-medium text-foreground break-words">
+                  {/* Clean Identity Row */}
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div className="min-w-0 flex-1">
+                      <h3
+                        dir={isPredominantlyUrdu(savedProfile.penName) ? "rtl" : "ltr"}
+                        className={
+                          isPredominantlyUrdu(savedProfile.penName)
+                            ? "urdu text-right text-xl sm:text-2xl font-semibold text-[#2B1E14] dark:text-foreground leading-[1.9]"
+                            : "font-serif text-xl sm:text-2xl font-semibold text-[#2B1E14] dark:text-foreground break-words leading-snug"
+                        }
+                      >
                         {savedProfile.penName}
-                      </dd>
-                    </div>
-                    <div className="min-w-0">
-                      <dt className="text-[11px] uppercase tracking-wider text-muted-foreground">
-                        Full Name
-                      </dt>
-                      <dd className="mt-0.5 font-medium text-foreground break-words">
-                        {savedProfile.fullName}
-                      </dd>
-                    </div>
-                    <div className="min-w-0">
-                      <dt className="text-[11px] uppercase tracking-wider text-muted-foreground">
-                        Email
-                      </dt>
-                      <dd className="mt-0.5 font-medium text-foreground break-all">
+                      </h3>
+                      <p className="mt-0.5 text-sm text-[#6E5D4F] dark:text-muted-foreground break-all">
                         {savedProfile.email}
-                      </dd>
+                      </p>
+                      {savedProfile.fullName.trim() &&
+                        savedProfile.fullName.trim().toLowerCase() !==
+                          savedProfile.penName.trim().toLowerCase() && (
+                          <p className="mt-1 text-xs text-[#6E5D4F] dark:text-muted-foreground break-words">
+                            Full name:{" "}
+                            <span className="font-medium text-[#2B1E14] dark:text-foreground">
+                              {savedProfile.fullName}
+                            </span>
+                          </p>
+                        )}
                     </div>
+                    <button
+                      type="button"
+                      onClick={handleChangeEmail}
+                      className={`${SECONDARY_ACTION_BTN_CLASS} shrink-0`}
+                    >
+                      <Mail className="size-3.5 shrink-0 text-[#6E5D4F] dark:text-muted-foreground" />
+                      <span>Change Email</span>
+                    </button>
+                  </div>
+
+                  {/* Airy Compact Details Strip */}
+                  <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-2 lg:grid-cols-3 text-sm pt-1">
                     <div className="min-w-0">
-                      <dt className="text-[11px] uppercase tracking-wider text-muted-foreground">
+                      <dt className="text-[11px] font-medium uppercase tracking-wider text-[#6E5D4F] dark:text-muted-foreground">
                         WhatsApp
                       </dt>
-                      <dd className="mt-0.5 flex flex-wrap items-center gap-2 font-medium text-foreground">
+                      <dd className="mt-0.5 font-medium text-[#2B1E14] dark:text-foreground">
                         <span>
                           {savedProfile.hasWhatsapp
                             ? savedProfile.whatsappMasked || "Saved"
                             : "Not provided"}
                         </span>
-                        <span className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-[10px] font-medium text-muted-foreground">
-                          <ShieldCheck className="size-3 shrink-0" />
-                          Kept private
+                        <span className="ml-1.5 text-xs font-normal text-[#6E5D4F] dark:text-muted-foreground">
+                          · Private
                         </span>
                       </dd>
                     </div>
-                    {savedProfile.location && (
+                    {savedProfile.location.trim() && (
                       <div className="min-w-0">
-                        <dt className="text-[11px] uppercase tracking-wider text-muted-foreground">
+                        <dt className="text-[11px] font-medium uppercase tracking-wider text-[#6E5D4F] dark:text-muted-foreground">
                           City / Country
                         </dt>
-                        <dd className="mt-0.5 font-medium text-foreground break-words">
+                        <dd className="mt-0.5 font-medium text-[#2B1E14] dark:text-foreground break-words">
                           {savedProfile.location}
                         </dd>
                       </div>
                     )}
-                    {savedProfile.socialMediaLink && (
+                    {savedProfile.socialMediaLink.trim() && (
                       <div className="min-w-0">
-                        <dt className="text-[11px] uppercase tracking-wider text-muted-foreground">
-                          Social Media Link
+                        <dt className="text-[11px] font-medium uppercase tracking-wider text-[#6E5D4F] dark:text-muted-foreground">
+                          Social Profile
                         </dt>
-                        <dd className="mt-0.5 font-medium text-foreground break-all">
-                          {savedProfile.socialMediaLink}
-                        </dd>
-                      </div>
-                    )}
-                    {savedProfile.bio && (
-                      <div className="sm:col-span-2 min-w-0">
-                        <dt className="text-[11px] uppercase tracking-wider text-muted-foreground">
-                          Bio
-                        </dt>
-                        <dd className="mt-0.5 text-muted-foreground whitespace-pre-wrap break-words leading-relaxed">
-                          {savedProfile.bio}
+                        <dd
+                          className="mt-0.5 font-medium text-[#2B1E14] dark:text-foreground truncate"
+                          title={savedProfile.socialMediaLink}
+                        >
+                          {formatDisplaySocialUrl(savedProfile.socialMediaLink)}
                         </dd>
                       </div>
                     )}
                   </dl>
 
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-3.5 border-t border-[#E6D8C3]/80 dark:border-border">
-                    <Button
+                  {/* Compact Bio Preview */}
+                  {savedProfile.bio.trim() && (
+                    <div className="border-t border-[#EAE0D2] dark:border-border pt-3.5 min-w-0">
+                      <p
+                        dir="auto"
+                        className={
+                          isPredominantlyUrdu(savedProfile.bio)
+                            ? "urdu text-right text-[15px] leading-[2] text-[#4A3B2F] dark:text-muted-foreground line-clamp-3 break-words"
+                            : "text-sm leading-relaxed text-[#4A3B2F] dark:text-muted-foreground line-clamp-3 break-words"
+                        }
+                      >
+                        {savedProfile.bio}
+                      </p>
+                    </div>
+                  )}
+
+                  {/* Clean Action Row */}
+                  <div className="border-t border-[#EAE0D2] dark:border-border pt-4 flex items-center">
+                    <button
                       type="button"
-                      variant="outline"
-                      size="sm"
                       onClick={handleEnterEditMode}
-                      className="w-full sm:w-auto bg-card gap-2"
+                      className={`${SECONDARY_ACTION_BTN_CLASS} w-full sm:w-auto`}
                     >
-                      <Pencil className="size-3.5 shrink-0" />
-                      <span>Edit / Update Details</span>
-                      <span dir="rtl" className="urdu text-xs text-muted-foreground leading-none">
-                        (تفصیلات تبدیل کریں)
-                      </span>
-                    </Button>
-                    <p className="text-xs text-muted-foreground">
-                      No changes needed? Scroll straight to Novel Information below.
-                    </p>
+                      <Pencil className="size-3.5 shrink-0 text-[#6E5D4F] dark:text-muted-foreground" />
+                      <span>Edit Details</span>
+                    </button>
                   </div>
                 </div>
               )}
@@ -1477,51 +1509,52 @@ export default function SubmitPage() {
               savedProfile) ||
               lookupStatus === "new") && (
               <div className="mt-4 space-y-5">
-                {/* Verified Email Bar */}
-                <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-lg border border-border bg-muted/40 px-3.5 py-2.5">
-                  <div className="flex items-center gap-2 min-w-0 text-sm">
-                    <Mail className="size-4 text-primary shrink-0" />
-                    <span className="font-medium text-foreground break-all">
+                {/* Verified Email Identity Bar */}
+                <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-lg border border-[#EAE0D2] bg-[#FAF6EE]/65 dark:border-border dark:bg-muted/30 px-3.5 py-2.5">
+                  <div className="flex items-center gap-2 min-w-0 text-sm text-[#2B1E14] dark:text-foreground">
+                    <Mail className="size-4 shrink-0 text-[#6E5D4F] dark:text-muted-foreground" />
+                    <span className="font-medium break-all">
                       {isReturningWriter && savedProfile ? savedProfile.email : form.email}
                     </span>
                   </div>
                   <div className="flex flex-wrap items-center gap-2 shrink-0">
                     {isReturningWriter && isEditingProfile && (
-                      <Button
+                      <button
                         type="button"
-                        variant="outline"
-                        size="sm"
                         onClick={handleCancelEdit}
-                        className="h-8 text-xs"
+                        className={SECONDARY_ACTION_BTN_CLASS}
                       >
-                        Cancel Edit (Keep Saved Details)
-                      </Button>
+                        <span>Cancel</span>
+                      </button>
                     )}
-                    <Button
+                    <button
                       type="button"
-                      variant="ghost"
-                      size="sm"
                       onClick={handleChangeEmail}
-                      className="h-8 px-2.5 text-xs text-muted-foreground hover:text-foreground"
+                      className={SECONDARY_ACTION_BTN_CLASS}
                     >
-                      Change email
-                    </Button>
+                      <Mail className="size-3.5 shrink-0 text-[#6E5D4F] dark:text-muted-foreground" />
+                      <span>Change Email</span>
+                    </button>
                   </div>
                 </div>
 
                 {lookupStatus === "new" ? (
-                  <div className="rounded-lg border border-sky-200 bg-sky-50/80 dark:border-sky-900/50 dark:bg-sky-950/30 px-3.5 py-2.5 text-xs sm:text-sm text-sky-900 dark:text-sky-200 flex items-start gap-2">
-                    <Info className="size-4 shrink-0 mt-0.5" />
-                    <p>
-                      New writer — complete your details once and we&apos;ll save them for future
-                      submissions.
+                  <div
+                    dir="rtl"
+                    className="flex items-start gap-2.5 rounded-lg border border-[#E6D8C3] bg-[#FAF4EA] dark:border-border dark:bg-muted/20 px-4 py-3 text-right"
+                  >
+                    <Info className="size-4 shrink-0 text-[#6E5D4F] dark:text-muted-foreground mt-2" />
+                    <p className="urdu text-[15px] sm:text-base leading-[2.1] text-[#2B1E14] dark:text-foreground">
+                      پہلی بار ناول جمع کروا رہے ہیں؟ نیچے اپنی تفصیلات صرف ایک بار درج کریں، آئندہ
+                      خود بخود محفوظ رہیں گی۔
                     </p>
                   </div>
                 ) : (
-                  <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3.5 py-2.5 text-xs sm:text-sm text-foreground/90 flex items-start gap-2">
-                    <Info className="size-4 shrink-0 mt-0.5 text-primary" />
-                    <p>
-                      Leaving any optional field blank will keep your existing saved info intact.
+                  <div dir="rtl" className="flex items-start gap-2 px-1 text-right">
+                    <Info className="size-4 shrink-0 text-[#6E5D4F] dark:text-muted-foreground mt-2" />
+                    <p className="urdu text-[15px] sm:text-base leading-[2.1] text-[#6E5D4F] dark:text-muted-foreground">
+                      آپ یہاں اپنی تفصیلات تبدیل کر سکتے ہیں۔ جو خانہ خالی چھوڑیں گے اس کی پرانی
+                      معلومات محفوظ رہیں گی۔
                     </p>
                   </div>
                 )}
