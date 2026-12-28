@@ -45,6 +45,7 @@ import {
 } from "@/services/portalApi";
 import { FadeIn } from "@/components/portal/FadeIn";
 import { SEO } from "@/components/SEO";
+import { formatDateTime } from "@/lib/utils";
 
 /**
  * Maps every possible admin-set current_status value to its 0-based index
@@ -83,12 +84,7 @@ const statusColors: Record<string, string> = {
 const SPECIAL_STATUSES = ["Published", "Rejected"] as const;
 
 /** Statuses indicating a submission has moved past initial screening and editorial corrections */
-const POST_APPROVAL_STATUSES = [
-  "Approved",
-  "Formatting",
-  "Scheduled for Publication",
-  "Published",
-];
+const POST_APPROVAL_STATUSES = ["Approved", "Formatting", "Scheduled for Publication", "Published"];
 
 /**
  * Checks whether an admin/editorial note contains a file/format request or correction
@@ -122,14 +118,6 @@ function isStaleActionNote(note: string | undefined | null, status: string): boo
   ];
 
   return stalePatterns.some((pattern) => pattern.test(note));
-}
-
-function formatDate(iso: string) {
-  return new Date(iso).toLocaleDateString(undefined, {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-  });
 }
 
 // ── Confetti dot definitions — hardcoded positions for pure-CSS burst ──────────
@@ -405,7 +393,7 @@ function AddNewEpisodesSection({
             }
             continue;
           }
-        } catch (err: any) {
+        } catch (err: unknown) {
           clearTimeout(timeoutId);
           stopSim();
           setEpisodeRetryTriggers((prev) => {
@@ -414,9 +402,10 @@ function AddNewEpisodesSection({
             return n;
           });
 
-          if (err.message === "MANUAL_RETRY") {
+          const errMessage = err instanceof Error ? err.message : "";
+          if (errMessage === "MANUAL_RETRY") {
             continue;
-          } else if (err.message === "SKIP_UPLOAD") {
+          } else if (errMessage === "SKIP_UPLOAD") {
             setEpisodeStatuses((prev) => ({ ...prev, [ep.id]: "error" }));
             uploadedFiles.push({
               driveUrl: null,
@@ -1515,11 +1504,11 @@ export default function TrackPage() {
                   </div>
                   <div>
                     <dt className="text-xs text-muted-foreground uppercase">Submitted</dt>
-                    <dd className="mt-1 font-medium">{formatDate(record.submittedAt)}</dd>
+                    <dd className="mt-1 font-medium">{formatDateTime(record.submittedAt)}</dd>
                   </div>
                   <div>
                     <dt className="text-xs text-muted-foreground uppercase">Last updated</dt>
-                    <dd className="mt-1 font-medium">{formatDate(record.lastUpdated)}</dd>
+                    <dd className="mt-1 font-medium">{formatDateTime(record.lastUpdated)}</dd>
                   </div>
                 </dl>
 
@@ -1598,7 +1587,7 @@ export default function TrackPage() {
                       <div>
                         <h3 className="font-semibold text-foreground">Missing File</h3>
                         <p className="mt-1.5 text-sm text-muted-foreground leading-relaxed">
-                          {getMissingFileMessage(missingFiles as any, record!.submissionId)}
+                          {getMissingFileMessage(missingFiles, record!.submissionId)}
                         </p>
                       </div>
                     </div>
@@ -1610,37 +1599,44 @@ export default function TrackPage() {
                     <p className="font-semibold text-sm mb-3">
                       Episodes:{" "}
                       {
-                        record.episodes.filter((e: any) => e.upload_failed === false && e.drive_url)
+                        record.episodes.filter((e) => e.upload_failed === false && e.drive_url)
                           .length
                       }{" "}
                       of {record.episodeCount} submitted
                     </p>
                     <div className="flex flex-wrap gap-3">
-                      {record.episodes.map((ep: any) => (
-                        <div
-                          key={ep.episode_number}
-                          className={`flex items-center gap-1.5 text-sm ${ep.upload_failed === true ? "text-destructive" : ep.upload_failed === false && ep.drive_url ? "text-green-600" : "text-muted-foreground"}`}
-                        >
-                          {ep.upload_failed === true ? (
-                            <XCircle className="size-4 shrink-0" />
-                          ) : ep.upload_failed === false && ep.drive_url ? (
-                            <CheckCircle2 className="size-4 shrink-0" />
-                          ) : (
-                            <Loader2 className="size-4 shrink-0 animate-spin" />
-                          )}
-                          <span
-                            className={ep.upload_failed === true ? "line-through opacity-70" : ""}
+                      {record.episodes.map((ep) => {
+                        const isPending = (ep.upload_failed as boolean | null) === null;
+                        return (
+                          <div
+                            key={ep.episode_number}
+                            className={`flex items-center gap-1.5 text-sm ${ep.upload_failed === true ? "text-destructive" : ep.upload_failed === false && ep.drive_url ? "text-green-600" : "text-muted-foreground"}`}
                           >
-                            Episode {ep.episode_number}
-                          </span>
-                          {ep.upload_failed === true && (
-                            <span className="text-xs ml-1 no-underline opacity-100">(failed)</span>
-                          )}
-                          {ep.upload_failed === null && (
-                            <span className="text-xs ml-1 no-underline opacity-100">(pending)</span>
-                          )}
-                        </div>
-                      ))}
+                            {ep.upload_failed === true ? (
+                              <XCircle className="size-4 shrink-0" />
+                            ) : ep.upload_failed === false && ep.drive_url ? (
+                              <CheckCircle2 className="size-4 shrink-0" />
+                            ) : (
+                              <Loader2 className="size-4 shrink-0 animate-spin" />
+                            )}
+                            <span
+                              className={ep.upload_failed === true ? "line-through opacity-70" : ""}
+                            >
+                              Episode {ep.episode_number}
+                            </span>
+                            {ep.upload_failed === true && (
+                              <span className="text-xs ml-1 no-underline opacity-100">
+                                (failed)
+                              </span>
+                            )}
+                            {isPending && (
+                              <span className="text-xs ml-1 no-underline opacity-100">
+                                (pending)
+                              </span>
+                            )}
+                          </div>
+                        );
+                      })}
                     </div>
                   </div>
                 )}
@@ -1787,8 +1783,8 @@ export default function TrackPage() {
                           <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground">
                             {sub.genre && <span>{sub.genre}</span>}
                             <span className="flex items-center gap-1">
-                              <Calendar className="h-3 w-3" />
-                              {formatDate(sub.submission_date)}
+                              <Calendar className="h-3 w-3 shrink-0" />
+                              {formatDateTime(sub.submission_date)}
                             </span>
                           </div>
 

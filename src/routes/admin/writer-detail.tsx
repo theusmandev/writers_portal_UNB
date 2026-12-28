@@ -1,8 +1,20 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useParams, Link } from "react-router-dom";
 import {
-  ArrowLeft, ExternalLink, Loader2, Save, AlertCircle, Globe, EyeOff,
-  Calendar, FileText, Star, ChevronDown, ChevronRight, CheckCircle2, Copy,
+  ArrowLeft,
+  ExternalLink,
+  Loader2,
+  Save,
+  AlertCircle,
+  Globe,
+  EyeOff,
+  Calendar,
+  FileText,
+  Star,
+  ChevronDown,
+  ChevronRight,
+  CheckCircle2,
+  Copy,
 } from "lucide-react";
 import { TrackingLinkRow, getAllSubmissionsUrl } from "@/components/admin/TrackingLinkRow";
 import { Button } from "@/components/ui/button";
@@ -12,14 +24,19 @@ import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { RichTextEditor } from "@/components/admin/RichTextEditor";
 import { supabase } from "@/lib/supabase";
-import { slugify } from "@/lib/utils";
-import type { 
-  WriterRow, 
-  PublicWriterRow, 
-  NovelSubmissionRow, 
-  WriterSpotlightRow 
+import { formatDate, formatDateTime, slugify } from "@/lib/utils";
+import type {
+  WriterRow,
+  PublicWriterRow,
+  NovelSubmissionRow,
+  WriterSpotlightRow,
 } from "@/lib/supabase.types";
-import { getWriterWithSubmissions, setFeaturedWriter, toggleWriterPublic, type WriterDetailWithSubmissions } from "@/services/portalApi";
+import {
+  getWriterWithSubmissions,
+  setFeaturedWriter,
+  toggleWriterPublic,
+  type WriterDetailWithSubmissions,
+} from "@/services/portalApi";
 
 const statusColors: Record<string, string> = {
   Received: "bg-blue-500/10 text-blue-600",
@@ -33,16 +50,6 @@ const statusColors: Record<string, string> = {
   Rejected: "bg-destructive/10 text-destructive",
   Withdrawn: "bg-muted text-muted-foreground",
 };
-
-function formatDate(iso: string) {
-  return new Date(iso).toLocaleDateString(undefined, {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-  });
-}
-
-
 
 export default function AdminWriterDetail() {
   const { id } = useParams<{ id: string }>();
@@ -75,20 +82,19 @@ export default function AdminWriterDetail() {
   const [hadExistingSlug, setHadExistingSlug] = useState(false);
 
   const [featuredSaving, setFeaturedSaving] = useState(false);
-  const [featuredSaveMsg, setFeaturedSaveMsg] = useState<{ type: "success" | "error"; text: string } | null>(null);
+  const [featuredSaveMsg, setFeaturedSaveMsg] = useState<{
+    type: "success" | "error";
+    text: string;
+  } | null>(null);
   const [slugError, setSlugError] = useState<string | null>(null);
 
   // ── Load ─────────────────────────────────────────────────────────────────────
 
-  useEffect(() => {
+  const loadWriterData = useCallback(async () => {
     if (!id) return;
-    void loadWriterData();
-  }, [id]);
-
-  async function loadWriterData() {
     setLoading(true);
     setError(null);
-    const res = await getWriterWithSubmissions(id!);
+    const res = await getWriterWithSubmissions(id);
     if (!res.success) {
       setError(res.error);
     } else {
@@ -115,15 +121,19 @@ export default function AdminWriterDetail() {
       if (w.is_featured) setFeaturedOpen(true);
     }
     setLoading(false);
-  }
+  }, [id]);
+
+  useEffect(() => {
+    void loadWriterData();
+  }, [loadWriterData]);
 
   async function handleTogglePublic() {
     if (!writer || !id) return;
     setTogglingPublic(true);
     const newStatus = !isPublic;
-    
+
     const res = await toggleWriterPublic(id, newStatus);
-    
+
     if (res.success) {
       setIsPublic(newStatus);
       setWriter({ ...writer, is_public: newStatus });
@@ -198,13 +208,7 @@ export default function AdminWriterDetail() {
     setFeaturedSaveMsg(null);
     setSlugError(null);
 
-    const res = await setFeaturedWriter(
-      id,
-      isFeatured,
-      featuredBio,
-      featuredSlug,
-      lookerUrl,
-    );
+    const res = await setFeaturedWriter(id, isFeatured, featuredBio, featuredSlug, lookerUrl);
 
     if (res.success) {
       setFeaturedSaveMsg({ type: "success", text: "Featured writer settings saved." });
@@ -388,7 +392,7 @@ export default function AdminWriterDetail() {
               id="featured-writer-toggle"
               type="button"
               onClick={() => setFeaturedOpen((o) => !o)}
-              className={`w-full flex items-center justify-between gap-3 px-5 py-4 text-left hover:bg-muted/40 transition-colors ${featuredOpen ? 'rounded-t-xl' : 'rounded-xl'}`}
+              className={`w-full flex items-center justify-between gap-3 px-5 py-4 text-left hover:bg-muted/40 transition-colors ${featuredOpen ? "rounded-t-xl" : "rounded-xl"}`}
             >
               <div className="flex items-center gap-2.5">
                 <Star
@@ -464,7 +468,9 @@ export default function AdminWriterDetail() {
                           setSlugError(null);
                         }}
                         placeholder="e.g. fatima-malik"
-                        className={slugError ? "border-destructive focus-visible:ring-destructive/30" : ""}
+                        className={
+                          slugError ? "border-destructive focus-visible:ring-destructive/30" : ""
+                        }
                       />
                       {slugError ? (
                         <p className="text-xs text-destructive flex items-center gap-1.5 mt-1">
@@ -584,7 +590,11 @@ export default function AdminWriterDetail() {
                           </a>
                           <button
                             type="button"
-                            onClick={() => void navigator.clipboard.writeText(`${origin}/writer-stats/${writer.dashboard_token}`)}
+                            onClick={() =>
+                              void navigator.clipboard.writeText(
+                                `${origin}/writer-stats/${writer.dashboard_token}`,
+                              )
+                            }
                             className="p-2 sm:p-1.5 rounded-md hover:bg-muted transition-colors text-muted-foreground hover:text-foreground"
                             title="Copy URL"
                           >
@@ -592,7 +602,8 @@ export default function AdminWriterDetail() {
                           </button>
                         </div>
                         <p className="text-xs text-amber-600 font-medium mt-1">
-                          Share this link only with {writer.pen_name || writer.full_name} — do not post it publicly.
+                          Share this link only with {writer.pen_name || writer.full_name} — do not
+                          post it publicly.
                         </p>
                       </div>
                     )}
@@ -610,29 +621,42 @@ export default function AdminWriterDetail() {
             </h2>
 
             {writer.submissions.length === 0 ? (
-              <p className="text-sm text-muted-foreground italic py-4">No submissions found for this writer.</p>
+              <p className="text-sm text-muted-foreground italic py-4">
+                No submissions found for this writer.
+              </p>
             ) : (
               <div className="border border-border/50 rounded-lg overflow-hidden">
                 {/* Mobile View */}
                 <div className="md:hidden flex flex-col divide-y divide-border">
                   {writer.submissions.map((sub) => (
-                    <div key={sub.id} className="flex flex-col gap-3 p-4 hover:bg-muted/20 transition-colors">
+                    <div
+                      key={sub.id}
+                      className="flex flex-col gap-3 p-4 hover:bg-muted/20 transition-colors"
+                    >
                       <div className="flex items-start justify-between gap-2">
                         <div className="flex flex-col gap-1">
-                          <span className="font-mono text-xs text-primary">{sub.submission_code}</span>
+                          <span className="font-mono text-xs text-primary">
+                            {sub.submission_code}
+                          </span>
                           <span className="font-medium leading-tight">
-                            <Link to={`/admin/submissions/${sub.id}`} className="hover:underline">{sub.novel_title}</Link>
+                            <Link to={`/admin/submissions/${sub.id}`} className="hover:underline">
+                              {sub.novel_title}
+                            </Link>
                           </span>
                         </div>
                         <div className="flex flex-col gap-1.5 items-end">
-                          <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${statusColors[sub.current_status] ?? "bg-muted text-muted-foreground"}`}>
+                          <span
+                            className={`rounded-full px-2 py-0.5 text-xs font-medium ${statusColors[sub.current_status] ?? "bg-muted text-muted-foreground"}`}
+                          >
                             {sub.current_status}
                           </span>
                         </div>
                       </div>
-                      
-                      <div className="flex items-center justify-between pt-2 border-t border-border/50">
-                        <span className="text-xs text-muted-foreground">Submitted: {formatDate(sub.submission_date)}</span>
+
+                      <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-border/50">
+                        <span className="text-xs text-muted-foreground">
+                          Submitted: {formatDateTime(sub.submission_date)}
+                        </span>
                         <Link
                           to={`/admin/submissions/${sub.id}`}
                           className="inline-flex items-center gap-1 text-xs text-primary hover:underline"
@@ -644,51 +668,53 @@ export default function AdminWriterDetail() {
                   ))}
                 </div>
                 {/* Desktop View */}
-                <table className="hidden md:table w-full text-sm text-left">
-                  <thead>
-                    <tr className="border-b border-border bg-muted/30 text-xs font-semibold text-muted-foreground">
-                      <th className="px-4 py-2.5">Code</th>
-                      <th className="px-4 py-2.5">Novel Title</th>
-                      <th className="px-4 py-2.5">Status</th>
-                      <th className="px-4 py-2.5">Submitted</th>
-                      <th className="px-4 py-2.5">Last Updated</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {writer.submissions.map((sub) => (
-                      <tr
-                        key={sub.id}
-                        className="border-b border-border/40 hover:bg-muted/10 transition-colors last:border-b-0 cursor-pointer"
-                      >
-                        <td className="px-4 py-3 font-mono text-xs text-primary">
-                          <Link to={`/admin/submissions/${sub.id}`} className="hover:underline">
-                            {sub.submission_code}
-                          </Link>
-                        </td>
-                        <td className="px-4 py-3 font-medium">
-                          <Link to={`/admin/submissions/${sub.id}`} className="hover:underline">
-                            {sub.novel_title}
-                          </Link>
-                        </td>
-                        <td className="px-4 py-3">
-                          <span
-                            className={`rounded-full px-2 py-0.5 text-xs font-medium ${
-                              statusColors[sub.current_status] ?? "bg-muted text-muted-foreground"
-                            }`}
-                          >
-                            {sub.current_status}
-                          </span>
-                        </td>
-                        <td className="px-4 py-3 text-muted-foreground text-xs">
-                          {formatDate(sub.submission_date)}
-                        </td>
-                        <td className="px-4 py-3 text-muted-foreground text-xs font-medium">
-                          {formatDate(sub.last_updated)}
-                        </td>
+                <div className="hidden md:block overflow-x-auto">
+                  <table className="w-full text-sm text-left">
+                    <thead>
+                      <tr className="border-b border-border bg-muted/30 text-xs font-semibold text-muted-foreground">
+                        <th className="px-4 py-2.5">Code</th>
+                        <th className="px-4 py-2.5">Novel Title</th>
+                        <th className="px-4 py-2.5">Status</th>
+                        <th className="px-4 py-2.5">Submitted</th>
+                        <th className="px-4 py-2.5">Last Updated</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
+                    </thead>
+                    <tbody>
+                      {writer.submissions.map((sub) => (
+                        <tr
+                          key={sub.id}
+                          className="border-b border-border/40 hover:bg-muted/10 transition-colors last:border-b-0 cursor-pointer"
+                        >
+                          <td className="px-4 py-3 font-mono text-xs text-primary">
+                            <Link to={`/admin/submissions/${sub.id}`} className="hover:underline">
+                              {sub.submission_code}
+                            </Link>
+                          </td>
+                          <td className="px-4 py-3 font-medium">
+                            <Link to={`/admin/submissions/${sub.id}`} className="hover:underline">
+                              {sub.novel_title}
+                            </Link>
+                          </td>
+                          <td className="px-4 py-3">
+                            <span
+                              className={`rounded-full px-2 py-0.5 text-xs font-medium ${
+                                statusColors[sub.current_status] ?? "bg-muted text-muted-foreground"
+                              }`}
+                            >
+                              {sub.current_status}
+                            </span>
+                          </td>
+                          <td className="px-4 py-3 text-muted-foreground text-xs whitespace-nowrap">
+                            {formatDateTime(sub.submission_date)}
+                          </td>
+                          <td className="px-4 py-3 text-muted-foreground text-xs font-medium whitespace-nowrap">
+                            {formatDateTime(sub.last_updated)}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
               </div>
             )}
           </section>
@@ -720,9 +746,14 @@ export default function AdminWriterDetail() {
 
             {allSubmissionsUrl && (
               <div className="pt-3 border-t border-border/50 space-y-1.5 min-w-0 overflow-hidden w-full">
-                <TrackingLinkRow label="All Submissions Link:" url={allSubmissionsUrl} className="w-full" />
+                <TrackingLinkRow
+                  label="All Submissions Link:"
+                  url={allSubmissionsUrl}
+                  className="w-full"
+                />
                 <p className="text-[11px] text-muted-foreground leading-relaxed break-words">
-                  Anyone with this link can see all of this writer&apos;s submissions — share it only with the writer.
+                  Anyone with this link can see all of this writer&apos;s submissions — share it
+                  only with the writer.
                 </p>
               </div>
             )}

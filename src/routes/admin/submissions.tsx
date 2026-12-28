@@ -1,11 +1,18 @@
 import { useEffect, useState, useMemo } from "react";
 import { Link } from "react-router-dom";
-import { Search, SlidersHorizontal, ExternalLink, AlertCircle, Trash2, Loader2 } from "lucide-react";
+import {
+  Search,
+  SlidersHorizontal,
+  ExternalLink,
+  AlertCircle,
+  Trash2,
+  Loader2,
+} from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { AdminPagination } from "@/components/admin/AdminPagination";
-import { getDateFilterPredicate } from "@/lib/utils";
+import { formatDateTime, getDateFilterPredicate } from "@/lib/utils";
 import { supabase } from "@/lib/supabase";
 import { submissionStatuses, genres } from "@/data/content";
 import type { SubmissionRow } from "@/lib/supabase.types";
@@ -28,14 +35,6 @@ const statusColors: Record<string, string> = {
   Rejected: "bg-destructive/10 text-destructive",
   Withdrawn: "bg-muted text-muted-foreground",
 };
-
-function formatDate(iso: string) {
-  return new Date(iso).toLocaleDateString(undefined, {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-  });
-}
 
 export default function AdminSubmissions() {
   const [rows, setRows] = useState<SubmissionWithWriter[]>([]);
@@ -60,14 +59,23 @@ export default function AdminSubmissions() {
   // Reset to page 1 when any filter or sort changes
   useEffect(() => {
     setCurrentPage(1);
-  }, [search, statusFilter, genreFilter, dateFilter, sortDesc, showPendingOnly, showPendingReview, novelTypeFilter]);
+  }, [
+    search,
+    statusFilter,
+    genreFilter,
+    dateFilter,
+    sortDesc,
+    showPendingOnly,
+    showPendingReview,
+    novelTypeFilter,
+  ]);
 
   useEffect(() => {
     async function load() {
       setLoading(true);
       setError(null);
       try {
-        let q = supabase
+        const q = supabase
           .from("submissions")
           .select("*, writers(full_name, pen_name), episodes(id)")
           .eq("episodes.published", false)
@@ -118,7 +126,7 @@ export default function AdminSubmissions() {
       const matchesStatus = !statusFilter || r.current_status === statusFilter;
       const matchesGenre = !genreFilter || r.genre === genreFilter;
       const matchesNovelType = !novelTypeFilter || r.novel_status === novelTypeFilter;
-      
+
       const matchesDate = datePredicate(r.submission_date);
 
       const hasPendingEpisode = r.novel_status === "Ongoing" && r.episodes && r.episodes.length > 0;
@@ -130,27 +138,49 @@ export default function AdminSubmissions() {
         "Under Editorial Review",
         "Action Required",
       ];
-      const matchesPendingReview = !showPendingReview || PENDING_REVIEW_STATUSES.includes(r.current_status);
+      const matchesPendingReview =
+        !showPendingReview || PENDING_REVIEW_STATUSES.includes(r.current_status);
 
-      return matchesSearch && matchesStatus && matchesGenre && matchesNovelType && matchesDate && matchesPending && matchesPendingReview;
+      return (
+        matchesSearch &&
+        matchesStatus &&
+        matchesGenre &&
+        matchesNovelType &&
+        matchesDate &&
+        matchesPending &&
+        matchesPendingReview
+      );
     });
-  }, [rows, search, statusFilter, genreFilter, novelTypeFilter, dateFilter, showPendingOnly, showPendingReview]);
+  }, [
+    rows,
+    search,
+    statusFilter,
+    genreFilter,
+    novelTypeFilter,
+    dateFilter,
+    showPendingOnly,
+    showPendingReview,
+  ]);
 
-  const hasFilters = search || statusFilter || genreFilter || novelTypeFilter || dateFilter !== "All time" || showPendingOnly || showPendingReview;
+  const hasFilters =
+    search ||
+    statusFilter ||
+    genreFilter ||
+    novelTypeFilter ||
+    dateFilter !== "All time" ||
+    showPendingOnly ||
+    showPendingReview;
 
   const itemsPerPage = 20;
   const totalPages = Math.max(1, Math.ceil(filtered.length / itemsPerPage));
   const safePage = Math.min(currentPage, totalPages) || 1;
 
-  const paginatedRows = filtered.slice(
-    (safePage - 1) * itemsPerPage,
-    safePage * itemsPerPage
-  );
+  const paginatedRows = filtered.slice((safePage - 1) * itemsPerPage, safePage * itemsPerPage);
 
   const startItem = filtered.length === 0 ? 0 : (safePage - 1) * itemsPerPage + 1;
   const endItem = Math.min(safePage * itemsPerPage, filtered.length);
 
-  const countText = hasFilters 
+  const countText = hasFilters
     ? `Showing ${startItem}–${endItem} of ${filtered.length} entries (filtered from ${rows.length} total)`
     : `Showing ${startItem}–${endItem} of ${rows.length} entries`;
 
@@ -158,9 +188,7 @@ export default function AdminSubmissions() {
     <div className="p-6 space-y-6 max-w-6xl">
       <div>
         <h1 className="text-xl font-semibold">Submissions</h1>
-        <p className="text-sm text-muted-foreground mt-1">
-          {countText}
-        </p>
+        <p className="text-sm text-muted-foreground mt-1">{countText}</p>
       </div>
 
       {/* Filters */}
@@ -188,7 +216,9 @@ export default function AdminSubmissions() {
         >
           <option value="">All statuses</option>
           {submissionStatuses.map((s) => (
-            <option key={s} value={s}>{s}</option>
+            <option key={s} value={s}>
+              {s}
+            </option>
           ))}
         </select>
         <select
@@ -199,7 +229,9 @@ export default function AdminSubmissions() {
         >
           <option value="">All genres</option>
           {genres.map((g) => (
-            <option key={g} value={g}>{g}</option>
+            <option key={g} value={g}>
+              {g}
+            </option>
           ))}
         </select>
         <select
@@ -296,29 +328,34 @@ export default function AdminSubmissions() {
             {/* Mobile View */}
             <div className="md:hidden flex flex-col divide-y divide-border">
               {filtered.length === 0 ? (
-                <div className="p-10 text-center text-muted-foreground">
-                  No submissions found
-                </div>
+                <div className="p-10 text-center text-muted-foreground">No submissions found</div>
               ) : (
                 paginatedRows.map((s) => (
-                  <div key={s.id} className="flex flex-col gap-3 p-4 hover:bg-muted/20 transition-colors">
+                  <div
+                    key={s.id}
+                    className="flex flex-col gap-3 p-4 hover:bg-muted/20 transition-colors"
+                  >
                     <div className="flex items-start justify-between gap-2">
                       <div className="flex flex-col gap-1">
                         <span className="font-mono text-xs text-primary">{s.submission_code}</span>
                         <span className="font-medium leading-tight">{s.novel_title}</span>
                       </div>
                       <div className="flex flex-col gap-1.5 items-end">
-                        <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${statusColors[s.current_status] ?? "bg-muted text-muted-foreground"}`}>
+                        <span
+                          className={`rounded-full px-2 py-0.5 text-xs font-medium ${statusColors[s.current_status] ?? "bg-muted text-muted-foreground"}`}
+                        >
                           {s.current_status}
                         </span>
                         {s.novel_status === "Ongoing" && (
-                          <span className={`rounded px-1.5 py-0.5 text-[10px] font-medium flex items-center gap-1 ${s.is_completed ? 'bg-emerald-100 text-emerald-800' : 'bg-muted/60 text-muted-foreground'}`}>
-                            {s.is_completed ? 'Completed' : 'Ongoing'} • {s.episode_count || 0} eps
+                          <span
+                            className={`rounded px-1.5 py-0.5 text-[10px] font-medium flex items-center gap-1 ${s.is_completed ? "bg-emerald-100 text-emerald-800" : "bg-muted/60 text-muted-foreground"}`}
+                          >
+                            {s.is_completed ? "Completed" : "Ongoing"} • {s.episode_count || 0} eps
                           </span>
                         )}
                       </div>
                     </div>
-                    
+
                     {s.novel_status === "Ongoing" && s.episodes && s.episodes.length > 0 && (
                       <div className="flex">
                         <span className="rounded bg-amber-500/10 px-1.5 py-0.5 text-[10px] font-medium text-amber-600 flex items-center gap-1 border border-amber-500/20 shadow-sm">
@@ -332,9 +369,11 @@ export default function AdminSubmissions() {
                       <span>By {s.writers?.full_name ?? "—"}</span>
                       <span>{s.genre ?? "—"}</span>
                     </div>
-                    
-                    <div className="flex items-center justify-between pt-2 border-t border-border/50">
-                      <span className="text-xs text-muted-foreground">{formatDate(s.submission_date)}</span>
+
+                    <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-border/50">
+                      <span className="text-xs text-muted-foreground">
+                        {formatDateTime(s.submission_date)}
+                      </span>
                       <div className="flex items-center gap-3">
                         <Link
                           to={`/admin/submissions/${s.id}`}
@@ -363,94 +402,125 @@ export default function AdminSubmissions() {
               )}
             </div>
             {/* Desktop View */}
-            <table className="hidden md:table w-full text-sm">
-              <thead>
-                <tr className="border-b border-border bg-muted/30">
-                <th className="px-4 py-3 text-left text-xs font-medium text-muted-foreground">Code</th>
-                <th className="px-4 py-3 text-left text-xs font-medium text-muted-foreground">Novel Title</th>
-                <th className="px-4 py-3 text-left text-xs font-medium text-muted-foreground">Writer</th>
-                <th className="px-4 py-3 text-left text-xs font-medium text-muted-foreground">Genre</th>
-                <th className="px-4 py-3 text-left text-xs font-medium text-muted-foreground">Status</th>
-                <th className="px-4 py-3 text-left text-xs font-medium text-muted-foreground">Date</th>
-                <th className="px-4 py-3 text-left text-xs font-medium text-muted-foreground"></th>
-              </tr>
-            </thead>
-            <tbody>
-              {filtered.length === 0 ? (
-                <tr>
-                  <td colSpan={7} className="px-4 py-10 text-center text-muted-foreground">
-                    No submissions found
-                  </td>
-                </tr>
-              ) : (
-                paginatedRows.map((s) => (
-                  <tr
-                    key={s.id}
-                    className="border-b border-border/50 last:border-0 hover:bg-muted/20 transition-colors"
-                  >
-                    <td className="px-4 py-3 font-mono text-xs text-primary">{s.submission_code}</td>
-                    <td className="px-4 py-3 font-medium max-w-[200px] truncate">{s.novel_title}</td>
-                    <td className="px-4 py-3 text-muted-foreground">{s.writers?.full_name ?? "—"}</td>
-                    <td className="px-4 py-3 text-muted-foreground text-xs">{s.genre ?? "—"}</td>
-                    <td className="px-4 py-3">
-                      <div className="flex flex-col gap-1.5 items-start">
-                        <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${statusColors[s.current_status] ?? "bg-muted text-muted-foreground"}`}>
-                          {s.current_status}
-                        </span>
-                        {s.novel_status === "Ongoing" && (
-                          <span className={`rounded px-1.5 py-0.5 text-[10px] font-medium flex items-center gap-1 ${s.is_completed ? 'bg-emerald-100 text-emerald-800' : 'bg-muted/60 text-muted-foreground'}`}>
-                            {s.is_completed ? 'Completed' : 'Ongoing'} • {s.episode_count || 0} episodes
-                          </span>
-                        )}
-                        {s.novel_status === "Ongoing" && s.episodes && s.episodes.length > 0 && (
-                          <span className="rounded bg-amber-500/10 px-1.5 py-0.5 text-[10px] font-medium text-amber-600 flex items-center gap-1 border border-amber-500/20 shadow-sm">
-                            <span className="h-1.5 w-1.5 rounded-full bg-amber-500 animate-pulse" />
-                            New Episode Pending
-                          </span>
-                        )}
-                      </div>
-                    </td>
-                    <td className="px-4 py-3 text-muted-foreground text-xs">{formatDate(s.submission_date)}</td>
-                    <td className="px-4 py-3">
-                      <div className="flex items-center gap-3">
-                        <Link
-                          to={`/admin/submissions/${s.id}`}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1 text-xs text-primary hover:underline"
-                        >
-                          View <ExternalLink className="h-3 w-3" />
-                        </Link>
-                        <button
-                          onClick={() => {
-                            setSubmissionToDelete(s);
-                            setDeleteCodeInput("");
-                            setDeleteError(null);
-                            setDeleteModalOpen(true);
-                          }}
-                          className="text-muted-foreground hover:text-destructive transition-colors p-1"
-                          title="Delete Submission"
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </button>
-                      </div>
-                    </td>
+            <div className="hidden md:block overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="border-b border-border bg-muted/30">
+                    <th className="px-4 py-3 text-left text-xs font-medium text-muted-foreground">
+                      Code
+                    </th>
+                    <th className="px-4 py-3 text-left text-xs font-medium text-muted-foreground">
+                      Novel Title
+                    </th>
+                    <th className="px-4 py-3 text-left text-xs font-medium text-muted-foreground">
+                      Writer
+                    </th>
+                    <th className="px-4 py-3 text-left text-xs font-medium text-muted-foreground">
+                      Genre
+                    </th>
+                    <th className="px-4 py-3 text-left text-xs font-medium text-muted-foreground">
+                      Status
+                    </th>
+                    <th className="px-4 py-3 text-left text-xs font-medium text-muted-foreground">
+                      Date
+                    </th>
+                    <th className="px-4 py-3 text-left text-xs font-medium text-muted-foreground"></th>
                   </tr>
-                ))
-              )}
-            </tbody>
-          </table>
+                </thead>
+                <tbody>
+                  {filtered.length === 0 ? (
+                    <tr>
+                      <td colSpan={7} className="px-4 py-10 text-center text-muted-foreground">
+                        No submissions found
+                      </td>
+                    </tr>
+                  ) : (
+                    paginatedRows.map((s) => (
+                      <tr
+                        key={s.id}
+                        className="border-b border-border/50 last:border-0 hover:bg-muted/20 transition-colors"
+                      >
+                        <td className="px-4 py-3 font-mono text-xs text-primary">
+                          {s.submission_code}
+                        </td>
+                        <td className="px-4 py-3 font-medium max-w-[200px] truncate">
+                          {s.novel_title}
+                        </td>
+                        <td className="px-4 py-3 text-muted-foreground">
+                          {s.writers?.full_name ?? "—"}
+                        </td>
+                        <td className="px-4 py-3 text-muted-foreground text-xs">
+                          {s.genre ?? "—"}
+                        </td>
+                        <td className="px-4 py-3">
+                          <div className="flex flex-col gap-1.5 items-start">
+                            <span
+                              className={`rounded-full px-2 py-0.5 text-xs font-medium ${statusColors[s.current_status] ?? "bg-muted text-muted-foreground"}`}
+                            >
+                              {s.current_status}
+                            </span>
+                            {s.novel_status === "Ongoing" && (
+                              <span
+                                className={`rounded px-1.5 py-0.5 text-[10px] font-medium flex items-center gap-1 ${s.is_completed ? "bg-emerald-100 text-emerald-800" : "bg-muted/60 text-muted-foreground"}`}
+                              >
+                                {s.is_completed ? "Completed" : "Ongoing"} • {s.episode_count || 0}{" "}
+                                episodes
+                              </span>
+                            )}
+                            {s.novel_status === "Ongoing" &&
+                              s.episodes &&
+                              s.episodes.length > 0 && (
+                                <span className="rounded bg-amber-500/10 px-1.5 py-0.5 text-[10px] font-medium text-amber-600 flex items-center gap-1 border border-amber-500/20 shadow-sm">
+                                  <span className="h-1.5 w-1.5 rounded-full bg-amber-500 animate-pulse" />
+                                  New Episode Pending
+                                </span>
+                              )}
+                          </div>
+                        </td>
+                        <td className="px-4 py-3 text-muted-foreground text-xs whitespace-nowrap">
+                          {formatDateTime(s.submission_date)}
+                        </td>
+                        <td className="px-4 py-3">
+                          <div className="flex items-center gap-3">
+                            <Link
+                              to={`/admin/submissions/${s.id}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-1 text-xs text-primary hover:underline"
+                            >
+                              View <ExternalLink className="h-3 w-3" />
+                            </Link>
+                            <button
+                              onClick={() => {
+                                setSubmissionToDelete(s);
+                                setDeleteCodeInput("");
+                                setDeleteError(null);
+                                setDeleteModalOpen(true);
+                              }}
+                              className="text-muted-foreground hover:text-destructive transition-colors p-1"
+                              title="Delete Submission"
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
           </>
         )}
       </div>
 
-      <AdminPagination 
-        currentPage={safePage} 
-        totalPages={totalPages} 
+      <AdminPagination
+        currentPage={safePage}
+        totalPages={totalPages}
         onPageChange={(page) => {
           setCurrentPage(page);
           window.scrollTo({ top: 0, behavior: "smooth" });
-        }} 
+        }}
       />
 
       {/* Delete Confirmation Modal */}
@@ -463,10 +533,12 @@ export default function AdminSubmissions() {
               </div>
               <h3 className="text-xl font-semibold tracking-tight">Delete Submission?</h3>
               <p className="text-sm text-muted-foreground">
-                This will permanently delete <strong>{submissionToDelete.novel_title}</strong> ({submissionToDelete.submission_code}), all its data, and its files from Google Drive. This cannot be undone.
+                This will permanently delete <strong>{submissionToDelete.novel_title}</strong> (
+                {submissionToDelete.submission_code}), all its data, and its files from Google
+                Drive. This cannot be undone.
               </p>
             </div>
-            
+
             <div className="space-y-2">
               <Label htmlFor="delete-confirm" className="text-sm font-medium">
                 To confirm, type <strong>{submissionToDelete.submission_code}</strong> below:
@@ -479,27 +551,31 @@ export default function AdminSubmissions() {
                 className="font-mono text-center"
               />
             </div>
-            
+
             {deleteError && (
               <div className="rounded border border-destructive/50 bg-destructive/10 p-3 text-sm text-destructive">
                 {deleteError}
               </div>
             )}
-            
+
             <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-3 pt-2">
-              <Button 
-                variant="outline" 
+              <Button
+                variant="outline"
                 onClick={() => setDeleteModalOpen(false)}
                 disabled={isDeleting}
               >
                 Cancel
               </Button>
-              <Button 
-                variant="destructive" 
+              <Button
+                variant="destructive"
                 onClick={() => void handleDelete()}
                 disabled={deleteCodeInput !== submissionToDelete.submission_code || isDeleting}
               >
-                {isDeleting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Trash2 className="mr-2 h-4 w-4" />}
+                {isDeleting ? (
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                ) : (
+                  <Trash2 className="mr-2 h-4 w-4" />
+                )}
                 Delete Permanently
               </Button>
             </div>

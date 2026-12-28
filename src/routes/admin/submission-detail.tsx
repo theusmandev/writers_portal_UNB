@@ -24,6 +24,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { supabase } from "@/lib/supabase";
+import { formatDateTime, groupEpisodesByBatch } from "@/lib/utils";
 import { submissionStatuses, getMissingFileMessage } from "@/data/content";
 import type {
   SubmissionRow,
@@ -39,6 +40,7 @@ import {
   deleteSubmission,
   updateEpisodeFile,
   getSubmissionSettings,
+  type EmailPayload,
 } from "@/services/portalApi";
 
 /**
@@ -80,36 +82,26 @@ const statusColors: Record<string, string> = {
   Withdrawn: "bg-muted text-muted-foreground",
 };
 
-function fmt(iso: string) {
-  return new Date(iso).toLocaleString(undefined, {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
-}
-
-function InfoRow({ label, value }: { label: string; value?: string | number | null | undefined }) {
+function InfoRow({
+  label,
+  value,
+  noBreakAll = false,
+}: {
+  label: string;
+  value?: string | number | null | undefined;
+  noBreakAll?: boolean;
+}) {
   if (!value && value !== 0) return null;
   return (
     <div className="min-w-0">
       <dt className="text-xs text-muted-foreground uppercase tracking-wide truncate">{label}</dt>
-      <dd className="mt-0.5 text-sm font-medium break-words break-all">{value}</dd>
+      <dd className={`mt-0.5 text-sm font-medium break-words ${noBreakAll ? "" : "break-all"}`}>
+        {value}
+      </dd>
     </div>
   );
 }
 
-function groupEpisodesByDate(episodes: EpisodeRow[]) {
-  const groups: Record<string, EpisodeRow[]> = {};
-  for (const ep of episodes) {
-    // Extract date part (YYYY-MM-DD)
-    const date = ep.created_at.split("T")[0];
-    if (!groups[date]) groups[date] = [];
-    groups[date].push(ep);
-  }
-  return Object.entries(groups).sort(([dateA], [dateB]) => dateA.localeCompare(dateB));
-}
 function formatToDatetimeLocal(isoString: string | null) {
   if (!isoString) return "";
   const d = new Date(isoString);
@@ -351,12 +343,15 @@ export default function AdminSubmissionDetail() {
 
       if (detail.novel_status === "Ongoing" && isCompleted && !initialIsCompleted) {
         if (w?.email) {
-          sendNotificationEmail("novel_completed" as any, {
-            writerEmail: w.email,
-            writerName: w.pen_name || w.full_name,
-            novelTitle: detail.novel_title,
-            submissionCode: detail.submission_code,
-          }).catch(console.error);
+          sendNotificationEmail(
+            "novel_completed" as unknown as Parameters<typeof sendNotificationEmail>[0],
+            {
+              writerEmail: w.email,
+              writerName: w.pen_name || w.full_name,
+              novelTitle: detail.novel_title,
+              submissionCode: detail.submission_code,
+            },
+          ).catch(console.error);
         }
         setInitialIsCompleted(true);
       }
@@ -400,17 +395,17 @@ export default function AdminSubmissionDetail() {
             }
           }
 
-          const emailPayload: any = {
+          const emailPayload: EmailPayload = {
             writerEmail: w.email,
             writerName: w.pen_name || w.full_name,
             novelTitle: detail.novel_title,
             submissionCode: detail.submission_code,
-            statusNote: statusNote.trim() || undefined,
-            publishedUrl: finalPublishedUrl,
-            estimatedPublishAt: estimatedPublishAt || undefined,
+            ...(statusNote.trim() ? { statusNote: statusNote.trim() } : {}),
+            ...(finalPublishedUrl ? { publishedUrl: finalPublishedUrl } : {}),
+            ...(estimatedPublishAt ? { estimatedPublishAt } : {}),
           };
 
-          sendNotificationEmail(emailType as any, emailPayload)
+          sendNotificationEmail(emailType, emailPayload)
             .then((emailRes) => {
               if (emailRes.success) {
                 setSaveMsg("✓ Saved. Notification email sent.");
@@ -636,8 +631,16 @@ export default function AdminSubmissionDetail() {
               <InfoRow label="Genre" value={detail.genre} />
               <InfoRow label="Novel status" value={detail.novel_status} />
               <InfoRow label="Language" value={detail.language} />
-              <InfoRow label="Submitted" value={fmt(detail.submission_date)} />
-              <InfoRow label="Last updated" value={fmt(detail.last_updated)} />
+              <InfoRow
+                label="Submitted"
+                value={formatDateTime(detail.submission_date)}
+                noBreakAll
+              />
+              <InfoRow
+                label="Last updated"
+                value={formatDateTime(detail.last_updated)}
+                noBreakAll
+              />
             </dl>
             {detail.description && (
               <div className="mt-4 rounded-lg border border-border/60 bg-muted/30 p-3.5">
@@ -795,18 +798,15 @@ export default function AdminSubmissionDetail() {
 
               {episodes.length > 0 ? (
                 <div className="space-y-4">
-                  {groupEpisodesByDate(episodes).map(([date, eps]) => (
-                    <div key={date} className="space-y-2">
+                  {groupEpisodesByBatch(episodes).map((group) => (
+                    <div key={group.key} className="space-y-2">
                       <h3 className="text-[10px] uppercase tracking-wider text-muted-foreground font-semibold">
-                        Added on{" "}
-                        {new Date(date).toLocaleDateString(undefined, {
-                          month: "short",
-                          day: "numeric",
-                          year: "numeric",
-                        })}
+                        {group.timestamp
+                          ? `Added on ${formatDateTime(group.timestamp)}`
+                          : "Added date unavailable"}
                       </h3>
                       <div className="flex flex-col gap-2">
-                        {eps.map((ep) => (
+                        {group.episodes.map((ep) => (
                           <div key={ep.id} className="flex flex-col gap-1.5">
                             <div className="flex items-center justify-between rounded-lg border border-border/60 bg-muted/30 px-3 py-2">
                               <div className="flex items-center gap-3">
@@ -968,7 +968,9 @@ export default function AdminSubmissionDetail() {
                     <p className="text-sm leading-relaxed break-words break-all whitespace-pre-wrap">
                       {r.response_text}
                     </p>
-                    <p className="text-[11px] text-muted-foreground">{fmt(r.submitted_at)}</p>
+                    <p className="text-[11px] text-muted-foreground">
+                      {formatDateTime(r.submitted_at)}
+                    </p>
                   </li>
                 ))}
               </ul>
@@ -1230,7 +1232,9 @@ export default function AdminSubmissionDetail() {
                         <span className="mx-1.5 text-muted-foreground">→</span>
                         <span className="font-medium">{h.new_status ?? "—"}</span>
                       </p>
-                      <p className="text-xs text-muted-foreground">{fmt(h.changed_at)}</p>
+                      <p className="text-xs text-muted-foreground">
+                        {formatDateTime(h.changed_at)}
+                      </p>
                     </div>
                   </li>
                 ))}
