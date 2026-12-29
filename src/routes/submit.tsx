@@ -238,6 +238,19 @@ export default function SubmitPage() {
   const [isEditingProfile, setIsEditingProfile] = useState(false);
   const [savedProfile, setSavedProfile] = useState<SavedWriterProfile | null>(null);
   const [lookupError, setLookupError] = useState<string | null>(null);
+  const [animateStep1, setAnimateStep1] = useState(false);
+  const [emailHighlightKey, setEmailHighlightKey] = useState(0);
+  const [isHighlightingEmail, setIsHighlightingEmail] = useState(false);
+
+  type WriterPanelState = "step1" | "returning" | "edit" | "new";
+  const writerPanelState: WriterPanelState =
+    lookupStatus === "returning" && isReturningWriter && savedProfile
+      ? isEditingProfile
+        ? "edit"
+        : "returning"
+      : lookupStatus === "new"
+        ? "new"
+        : "step1";
 
   type EpisodeSlot = {
     id: string;
@@ -347,13 +360,31 @@ export default function SubmitPage() {
     type: "error" | "success";
   } | null>(null);
 
-  const formTopRef = useRef<HTMLElement>(null);
+  const writerSectionRef = useRef<HTMLElement>(null);
+  const emailInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    if (isUnlocked && formTopRef.current) {
+    if (emailHighlightKey === 0) return;
+
+    void emailInputRef.current?.offsetWidth;
+    const frameId = requestAnimationFrame(() => {
+      setIsHighlightingEmail(true);
+    });
+    const timerId = window.setTimeout(() => {
+      setIsHighlightingEmail(false);
+    }, 900);
+
+    return () => {
+      cancelAnimationFrame(frameId);
+      window.clearTimeout(timerId);
+    };
+  }, [emailHighlightKey]);
+
+  useEffect(() => {
+    if (isUnlocked && writerSectionRef.current) {
       // Add a slight delay to ensure layout is fully updated before scrolling
       setTimeout(() => {
-        formTopRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+        writerSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
       }, 50);
     }
   }, [isUnlocked]);
@@ -393,6 +424,8 @@ export default function SubmitPage() {
 
     const normalizedEmail = emailParsed.data;
     setLookupError(null);
+    setEmailHighlightKey(0);
+    setIsHighlightingEmail(false);
     setLookupStatus("checking");
     setForm((prev) => ({ ...prev, email: normalizedEmail }));
     clearWriterErrors();
@@ -451,6 +484,9 @@ export default function SubmitPage() {
   }
 
   function handleChangeEmail() {
+    setAnimateStep1(true);
+    setEmailHighlightKey(0);
+    setIsHighlightingEmail(false);
     setLookupStatus("idle");
     setIsReturningWriter(false);
     setIsEditingProfile(false);
@@ -606,7 +642,10 @@ export default function SubmitPage() {
       setLookupError(msg);
       setErrors((prev) => ({ ...prev, email: msg }));
       setFormError(msg);
-      formTopRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+      writerSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+      setIsHighlightingEmail(false);
+      setEmailHighlightKey((prev) => prev + 1);
+      emailInputRef.current?.focus({ preventScroll: true });
       return;
     }
 
@@ -1296,17 +1335,12 @@ export default function SubmitPage() {
 
         <form onSubmit={handleSubmit} className="space-y-8" noValidate>
           <section
-            ref={formTopRef}
+            ref={writerSectionRef}
             className="rounded-xl border border-border bg-card p-4 sm:p-6 shadow-soft"
           >
             <div className="flex items-center justify-between gap-2">
               <h2 className="font-display text-lg font-semibold">Writer Information</h2>
-              {!(
-                lookupStatus === "returning" &&
-                isReturningWriter &&
-                !isEditingProfile &&
-                savedProfile
-              ) && (
+              {writerPanelState !== "returning" && (
                 <span className="text-xs text-muted-foreground">
                   <span className="text-red-500">*</span> Required field
                 </span>
@@ -1314,10 +1348,11 @@ export default function SubmitPage() {
             </div>
 
             {/* State 1: Email-First Step */}
-            {(lookupStatus === "idle" ||
-              lookupStatus === "checking" ||
-              lookupStatus === "error") && (
-              <div className="mt-4 rounded-xl border border-[#EAE0D2] bg-[#FAF6EE]/70 dark:border-border dark:bg-muted/20 p-3.5 sm:p-5 space-y-3.5">
+            {writerPanelState === "step1" && (
+              <div
+                key="step1"
+                className={`mt-4 rounded-xl border border-[#EAE0D2] bg-[#FAF6EE]/70 dark:border-border dark:bg-muted/20 p-3.5 sm:p-5 space-y-3.5${animateStep1 ? " unb-state-enter" : ""}`}
+              >
                 <p
                   dir="rtl"
                   className="urdu text-right text-[15.5px] sm:text-base leading-[2.15] text-[#2B1E14] dark:text-foreground"
@@ -1335,6 +1370,7 @@ export default function SubmitPage() {
                   </Label>
                   <div className="flex flex-col sm:flex-row gap-2.5">
                     <Input
+                      ref={emailInputRef}
                       id="email"
                       type="email"
                       inputMode="email"
@@ -1355,7 +1391,7 @@ export default function SubmitPage() {
                           });
                         }
                       }}
-                      className="h-11 text-base sm:text-sm bg-white dark:bg-background border-[#D8C8B4] dark:border-input sm:flex-1"
+                      className={`h-11 text-base sm:text-sm bg-white dark:bg-background border-[#D8C8B4] dark:border-input sm:flex-1${isHighlightingEmail ? " unb-bronze-highlight-once" : ""}`}
                       disabled={lookupStatus === "checking"}
                       onKeyDown={(e) => {
                         if (e.key === "Enter") {
@@ -1387,139 +1423,135 @@ export default function SubmitPage() {
             )}
 
             {/* State 2: Returning Writer Read-Only Saved Profile Summary Card */}
-            {lookupStatus === "returning" &&
-              isReturningWriter &&
-              !isEditingProfile &&
-              savedProfile && (
-                <div className="mt-4 rounded-xl border border-[#EAE0D2] bg-[#FAF6EE]/70 dark:border-border dark:bg-muted/20 overflow-hidden">
-                  {/* Calm Urdu Confirmation Strip */}
-                  <div
-                    dir="rtl"
-                    className="flex items-start gap-2.5 border-b border-[#EAE0D2]/80 bg-[#F5EFE4]/55 dark:border-border dark:bg-muted/30 px-3.5 py-2.5 sm:px-4 text-right"
-                  >
-                    <CheckCircle2 className="size-4 shrink-0 text-[#2E6F40] mt-2" />
-                    <p className="urdu text-[15.5px] sm:text-base leading-[2.15] text-[#2B1E14] dark:text-foreground">
-                      خوش آمدید! آپ کی محفوظ تفصیلات شامل کر لی گئی ہیں۔ اگر کوئی تبدیلی نہیں کرنی
-                      تو نیچے ناول کی تفصیلات درج کریں۔
+            {writerPanelState === "returning" && savedProfile && (
+              <div
+                key="returning"
+                className="mt-4 rounded-xl border border-[#EAE0D2] bg-[#FAF6EE]/70 dark:border-border dark:bg-muted/20 overflow-hidden unb-state-enter"
+              >
+                {/* Calm Urdu Confirmation Strip */}
+                <div
+                  dir="rtl"
+                  className="flex items-start gap-2.5 border-b border-[#EAE0D2]/80 bg-[#F5EFE4]/55 dark:border-border dark:bg-muted/30 px-3.5 py-2.5 sm:px-4 text-right"
+                >
+                  <CheckCircle2 className="size-4 shrink-0 text-[#2E6F40] mt-2" />
+                  <p className="urdu text-[15.5px] sm:text-base leading-[2.15] text-[#2B1E14] dark:text-foreground">
+                    خوش آمدید! آپ کی محفوظ تفصیلات شامل کر لی گئی ہیں۔ اگر کوئی تبدیلی نہیں کرنی تو
+                    نیچے ناول کی تفصیلات درج کریں۔
+                  </p>
+                </div>
+
+                <div className="p-3.5 sm:p-5 space-y-4">
+                  {/* Clean Identity Header */}
+                  <div className="min-w-0">
+                    <h3
+                      dir={isPredominantlyUrdu(savedProfile.penName) ? "rtl" : "ltr"}
+                      className={
+                        isPredominantlyUrdu(savedProfile.penName)
+                          ? "urdu text-right text-2xl font-semibold text-[#2B1E14] dark:text-foreground leading-[1.9]"
+                          : "font-serif text-xl sm:text-2xl font-semibold text-[#2B1E14] dark:text-foreground break-words leading-snug"
+                      }
+                    >
+                      {savedProfile.penName}
+                    </h3>
+                    <p className="mt-0.5 text-sm text-[#6E5D4F] dark:text-muted-foreground break-all">
+                      {savedProfile.email}
                     </p>
+                    {savedProfile.fullName.trim() &&
+                      savedProfile.fullName.trim().toLowerCase() !==
+                        savedProfile.penName.trim().toLowerCase() && (
+                        <p className="mt-1 text-xs text-[#6E5D4F] dark:text-muted-foreground break-words">
+                          Full name:{" "}
+                          <span className="font-medium text-[#2B1E14] dark:text-foreground">
+                            {savedProfile.fullName}
+                          </span>
+                        </p>
+                      )}
                   </div>
 
-                  <div className="p-3.5 sm:p-5 space-y-4">
-                    {/* Clean Identity Header */}
+                  {/* Airy Responsive Metadata Strip */}
+                  <dl className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4 text-sm pt-0.5">
                     <div className="min-w-0">
-                      <h3
-                        dir={isPredominantlyUrdu(savedProfile.penName) ? "rtl" : "ltr"}
-                        className={
-                          isPredominantlyUrdu(savedProfile.penName)
-                            ? "urdu text-right text-2xl font-semibold text-[#2B1E14] dark:text-foreground leading-[1.9]"
-                            : "font-serif text-xl sm:text-2xl font-semibold text-[#2B1E14] dark:text-foreground break-words leading-snug"
-                        }
-                      >
-                        {savedProfile.penName}
-                      </h3>
-                      <p className="mt-0.5 text-sm text-[#6E5D4F] dark:text-muted-foreground break-all">
-                        {savedProfile.email}
-                      </p>
-                      {savedProfile.fullName.trim() &&
-                        savedProfile.fullName.trim().toLowerCase() !==
-                          savedProfile.penName.trim().toLowerCase() && (
-                          <p className="mt-1 text-xs text-[#6E5D4F] dark:text-muted-foreground break-words">
-                            Full name:{" "}
-                            <span className="font-medium text-[#2B1E14] dark:text-foreground">
-                              {savedProfile.fullName}
-                            </span>
-                          </p>
-                        )}
+                      <dt className="text-[11px] font-medium uppercase tracking-wider text-[#6E5D4F] dark:text-muted-foreground">
+                        WhatsApp
+                      </dt>
+                      <dd className="mt-0.5 font-medium text-[#2B1E14] dark:text-foreground">
+                        <span>
+                          {savedProfile.hasWhatsapp
+                            ? savedProfile.whatsappMasked || "Saved"
+                            : "Not provided"}
+                        </span>
+                        <span className="ml-1.5 text-xs font-normal text-[#6E5D4F] dark:text-muted-foreground">
+                          · Private
+                        </span>
+                      </dd>
                     </div>
-
-                    {/* Airy Responsive Metadata Strip */}
-                    <dl className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4 text-sm pt-0.5">
+                    {savedProfile.location.trim() && (
                       <div className="min-w-0">
                         <dt className="text-[11px] font-medium uppercase tracking-wider text-[#6E5D4F] dark:text-muted-foreground">
-                          WhatsApp
+                          City / Country
                         </dt>
-                        <dd className="mt-0.5 font-medium text-[#2B1E14] dark:text-foreground">
-                          <span>
-                            {savedProfile.hasWhatsapp
-                              ? savedProfile.whatsappMasked || "Saved"
-                              : "Not provided"}
-                          </span>
-                          <span className="ml-1.5 text-xs font-normal text-[#6E5D4F] dark:text-muted-foreground">
-                            · Private
-                          </span>
+                        <dd className="mt-0.5 font-medium text-[#2B1E14] dark:text-foreground break-words">
+                          {savedProfile.location}
                         </dd>
                       </div>
-                      {savedProfile.location.trim() && (
-                        <div className="min-w-0">
-                          <dt className="text-[11px] font-medium uppercase tracking-wider text-[#6E5D4F] dark:text-muted-foreground">
-                            City / Country
-                          </dt>
-                          <dd className="mt-0.5 font-medium text-[#2B1E14] dark:text-foreground break-words">
-                            {savedProfile.location}
-                          </dd>
-                        </div>
-                      )}
-                      {savedProfile.socialMediaLink.trim() && (
-                        <div className="min-w-0">
-                          <dt className="text-[11px] font-medium uppercase tracking-wider text-[#6E5D4F] dark:text-muted-foreground">
-                            Social Profile
-                          </dt>
-                          <dd
-                            className="mt-0.5 font-medium text-[#2B1E14] dark:text-foreground break-all sm:truncate"
-                            title={savedProfile.socialMediaLink}
-                          >
-                            {formatDisplaySocialUrl(savedProfile.socialMediaLink)}
-                          </dd>
-                        </div>
-                      )}
-                    </dl>
-
-                    {/* Saved Bio */}
-                    {savedProfile.bio.trim() && (
-                      <div className="border-t border-[#EAE0D2] dark:border-border pt-3.5 min-w-0">
-                        <p
-                          dir="auto"
-                          className={
-                            isPredominantlyUrdu(savedProfile.bio)
-                              ? "urdu text-right text-[15.5px] sm:text-base leading-[2.15] text-[#4A3B2F] dark:text-muted-foreground [unicode-bidi:plaintext] whitespace-pre-line py-0.5 break-words"
-                              : "text-sm leading-relaxed text-[#4A3B2F] dark:text-muted-foreground [unicode-bidi:plaintext] whitespace-pre-line py-0.5 break-words"
-                          }
+                    )}
+                    {savedProfile.socialMediaLink.trim() && (
+                      <div className="min-w-0">
+                        <dt className="text-[11px] font-medium uppercase tracking-wider text-[#6E5D4F] dark:text-muted-foreground">
+                          Social Profile
+                        </dt>
+                        <dd
+                          className="mt-0.5 font-medium text-[#2B1E14] dark:text-foreground break-all sm:truncate"
+                          title={savedProfile.socialMediaLink}
                         >
-                          {savedProfile.bio}
-                        </p>
+                          {formatDisplaySocialUrl(savedProfile.socialMediaLink)}
+                        </dd>
                       </div>
                     )}
+                  </dl>
 
-                    {/* Unified Action Footer */}
-                    <div className="border-t border-[#EAE0D2] dark:border-border pt-3.5 grid grid-cols-2 gap-2.5 sm:flex sm:items-center sm:gap-2.5">
-                      <button
-                        type="button"
-                        onClick={handleEnterEditMode}
-                        className={SECONDARY_ACTION_BTN_CLASS}
+                  {/* Saved Bio */}
+                  {savedProfile.bio.trim() && (
+                    <div className="border-t border-[#EAE0D2] dark:border-border pt-3.5 min-w-0">
+                      <p
+                        dir="auto"
+                        className={
+                          isPredominantlyUrdu(savedProfile.bio)
+                            ? "urdu text-right text-[15.5px] sm:text-base leading-[2.15] text-[#4A3B2F] dark:text-muted-foreground [unicode-bidi:plaintext] whitespace-pre-line py-0.5 break-words"
+                            : "text-sm leading-relaxed text-[#4A3B2F] dark:text-muted-foreground [unicode-bidi:plaintext] whitespace-pre-line py-0.5 break-words"
+                        }
                       >
-                        <Pencil className="size-3.5 shrink-0 text-[#6E5D4F] dark:text-muted-foreground" />
-                        <span>Edit Details</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={handleChangeEmail}
-                        className={SECONDARY_ACTION_BTN_CLASS}
-                      >
-                        <Mail className="size-3.5 shrink-0 text-[#6E5D4F] dark:text-muted-foreground" />
-                        <span>Change Email</span>
-                      </button>
+                        {savedProfile.bio}
+                      </p>
                     </div>
+                  )}
+
+                  {/* Unified Action Footer */}
+                  <div className="border-t border-[#EAE0D2] dark:border-border pt-3.5 grid grid-cols-2 gap-2.5 sm:flex sm:items-center sm:gap-2.5">
+                    <button
+                      type="button"
+                      onClick={handleEnterEditMode}
+                      className={SECONDARY_ACTION_BTN_CLASS}
+                    >
+                      <Pencil className="size-3.5 shrink-0 text-[#6E5D4F] dark:text-muted-foreground" />
+                      <span>Edit Details</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleChangeEmail}
+                      className={SECONDARY_ACTION_BTN_CLASS}
+                    >
+                      <Mail className="size-3.5 shrink-0 text-[#6E5D4F] dark:text-muted-foreground" />
+                      <span>Change Email</span>
+                    </button>
                   </div>
                 </div>
-              )}
+              </div>
+            )}
 
             {/* State 3 & State 4: Returning Writer Edit Mode OR New Writer Form */}
-            {((lookupStatus === "returning" &&
-              isReturningWriter &&
-              isEditingProfile &&
-              savedProfile) ||
-              lookupStatus === "new") && (
-              <div className="mt-4 space-y-5">
+            {(writerPanelState === "edit" || writerPanelState === "new") && (
+              <div key={writerPanelState} className="mt-4 space-y-5 unb-state-enter">
                 {/* Unified Email Identity & Guidance Block */}
                 <div className="rounded-xl border border-[#EAE0D2] bg-[#FAF6EE]/70 dark:border-border dark:bg-muted/20 overflow-hidden">
                   <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 px-3.5 py-3 sm:px-4">
