@@ -1,0 +1,26 @@
+import type { GreetingThemeDefinition } from "../types";
+
+export const literaryParchmentTheme: GreetingThemeDefinition = {
+  id: "literary_parchment",
+  label: "Literary Parchment",
+  subtitle: "Warm book paper & espresso ink",
+  swatchColors: ["#FCF9F4", "#B67B3A", "#2B1E14"],
+  particleColors: ["#C99A5B", "#9F5405", "#D8C3A5"],
+  cardBackground: "linear-gradient(180deg, #FCF9F4 0%, #F7F0E4 100%)",
+  cardBorderColor: "#D8C3A5",
+  innerFrameColor: "rgba(182, 123, 58, 0.32)",
+  cardShadow: "0 24px 60px -20px rgba(46, 31, 15, 0.36), 0 0 0 1px rgba(182, 123, 58, 0.15)",
+  ornamentColor: "#B67B3A",
+  eyebrowColor: "#9F5405",
+  eyebrowBackground: "rgba(182, 123, 58, 0.10)",
+  eyebrowBorderColor: "rgba(182, 123, 58, 0.32)",
+  titleColor: "#2B1E14",
+  messageColor: "#4A3B2F",
+  signatureColor: "#9F5405",
+  signatureRuleColor: "rgba(182, 123, 58, 0.28)",
+  closeButtonColor: "#6E5D4F",
+  closeButtonHoverBg: "rgba(182, 123, 58, 0.12)",
+  ctaBackground: "linear-gradient(135deg, #2B1E14 0%, #442E1D 100%)",
+  ctaTextColor: "#FCF9F4",
+  ctaShadow: "0 10px 24px -8px rgba(43, 30, 20, 0.38)",
+};

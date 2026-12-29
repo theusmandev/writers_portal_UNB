@@ -1,0 +1,26 @@
+import type { GreetingThemeDefinition } from "../types";
+
+export const festiveEmeraldTheme: GreetingThemeDefinition = {
+  id: "festive_emerald",
+  label: "Festive Emerald",
+  subtitle: "Ramadan, Eid & national celebrations",
+  swatchColors: ["#0F2922", "#D4AF6A", "#F7F3EA"],
+  particleColors: ["#E6C27A", "#F7F3EA", "#7FB69E", "#D4A24C"],
+  cardBackground: "linear-gradient(160deg, #0F2922 0%, #16382F 100%)",
+  cardBorderColor: "rgba(212, 175, 106, 0.45)",
+  innerFrameColor: "rgba(212, 175, 106, 0.22)",
+  cardShadow: "0 24px 64px -16px rgba(6, 20, 16, 0.72), 0 0 0 1px rgba(212, 175, 106, 0.14)",
+  ornamentColor: "#D4AF6A",
+  eyebrowColor: "#E6C27A",
+  eyebrowBackground: "rgba(212, 175, 106, 0.12)",
+  eyebrowBorderColor: "rgba(212, 175, 106, 0.34)",
+  titleColor: "#F7F3EA",
+  messageColor: "rgba(247, 243, 234, 0.88)",
+  signatureColor: "#E6C27A",
+  signatureRuleColor: "rgba(212, 175, 106, 0.32)",
+  closeButtonColor: "rgba(247, 243, 234, 0.72)",
+  closeButtonHoverBg: "rgba(212, 175, 106, 0.16)",
+  ctaBackground: "linear-gradient(135deg, #D4AF6A 0%, #B48A42 100%)",
+  ctaTextColor: "#0F2922",
+  ctaShadow: "0 10px 24px -8px rgba(212, 175, 106, 0.42)",
+};

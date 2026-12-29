@@ -1,0 +1,26 @@
+import type { GreetingThemeDefinition } from "../types";
+
+export const newYearGoldTheme: GreetingThemeDefinition = {
+  id: "new_year_gold",
+  label: "New Year Gold",
+  subtitle: "Deep espresso & champagne gold",
+  swatchColors: ["#1B1410", "#D4A24C", "#FAF3E7"],
+  particleColors: ["#E6C27A", "#C99A5B", "#FAF3E7", "#B87333"],
+  cardBackground: "linear-gradient(160deg, #1B1410 0%, #261B14 100%)",
+  cardBorderColor: "rgba(212, 162, 76, 0.45)",
+  innerFrameColor: "rgba(201, 154, 91, 0.22)",
+  cardShadow: "0 24px 64px -16px rgba(10, 6, 4, 0.72), 0 0 0 1px rgba(212, 162, 76, 0.14)",
+  ornamentColor: "#D4A24C",
+  eyebrowColor: "#E6C27A",
+  eyebrowBackground: "rgba(212, 162, 76, 0.12)",
+  eyebrowBorderColor: "rgba(212, 162, 76, 0.34)",
+  titleColor: "#FAF3E7",
+  messageColor: "rgba(250, 243, 231, 0.88)",
+  signatureColor: "#E6C27A",
+  signatureRuleColor: "rgba(201, 154, 91, 0.32)",
+  closeButtonColor: "rgba(250, 243, 231, 0.72)",
+  closeButtonHoverBg: "rgba(212, 162, 76, 0.16)",
+  ctaBackground: "linear-gradient(135deg, #D4A24C 0%, #B87333 100%)",
+  ctaTextColor: "#1B1410",
+  ctaShadow: "0 10px 24px -8px rgba(212, 162, 76, 0.45)",
+};

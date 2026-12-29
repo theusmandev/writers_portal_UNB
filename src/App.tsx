@@ -40,6 +40,7 @@ const AdminPosts = React.lazy(() => import("./routes/admin/posts"));
 const AdminPostEdit = React.lazy(() => import("./routes/admin/post-edit"));
 const AdminSpotlights = React.lazy(() => import("./routes/admin/spotlights"));
 const AdminSpotlightEdit = React.lazy(() => import("./routes/admin/spotlight-edit"));
+const AdminGreetings = React.lazy(() => import("./routes/admin/greetings"));
 const AdminSettings = React.lazy(() => import("./routes/admin/settings"));
 const NotFound = React.lazy(() => import("./routes/not-found"));
 const WriterStatsPage = React.lazy(() => import("./routes/writer-stats"));
@@ -101,6 +102,7 @@ export default function App() {
             <Route path="spotlights" element={<AdminSpotlights />} />
             <Route path="spotlights/new" element={<AdminSpotlightEdit />} />
             <Route path="spotlights/:id/edit" element={<AdminSpotlightEdit />} />
+            <Route path="greetings" element={<AdminGreetings />} />
             <Route path="settings" element={<AdminSettings />} />
             <Route path="*" element={<NotFound />} />
           </Route>

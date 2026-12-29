@@ -24,6 +24,7 @@ import { FadeIn } from "@/components/portal/FadeIn";
 import { SEO } from "@/components/SEO";
 import { TrustpilotPromo } from "@/components/portal/TrustpilotPromo";
 import { HANDBOOK_CONFIG, getHandbookDownloadProps } from "@/config/handbook";
+import { SeasonalGreetingHost } from "@/features/greetings/SeasonalGreetingHost";
 
 const steps = [
   {
@@ -89,6 +90,7 @@ export default function Index() {
 
   return (
     <div>
+      <SeasonalGreetingHost />
       <SEO
         title="Urdu Novel Bank — Writer & Publication Portal | Submit Your Urdu Novel"
         description="Submit your Urdu novel to Urdu Novel Bank. Our writer portal offers an easy submission process, real-time tracking, and a transparent publication journey."

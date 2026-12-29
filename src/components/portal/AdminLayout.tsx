@@ -12,6 +12,7 @@ import {
   Star,
   ExternalLink,
   Mail,
+  Sparkles,
 } from "lucide-react";
 import { useAdminAuth } from "@/hooks/useAdminAuth";
 import { SEO } from "@/components/SEO";
@@ -24,6 +25,7 @@ const navItems = [
   { to: "/admin/broadcast", label: "Broadcast", icon: Mail, end: false },
   { to: "/admin/posts", label: "Posts", icon: Newspaper, end: false },
   { to: "/admin/spotlights", label: "Spotlights", icon: Star, end: false },
+  { to: "/admin/greetings", label: "Greetings", icon: Sparkles, end: false },
   { to: "/admin/settings", label: "Settings", icon: Settings, end: false },
 ] as const;
 

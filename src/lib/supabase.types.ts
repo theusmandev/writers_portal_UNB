@@ -304,6 +304,63 @@ export interface Database {
         };
         Relationships: [];
       };
+      seasonal_greetings: {
+        Row: {
+          id: string;
+          campaign_key: string;
+          name: string;
+          is_active: boolean;
+          theme_id: "new_year_gold" | "festive_emerald" | "literary_parchment";
+          animation_style: "confetti" | "sparkles" | "none";
+          eyebrow: string;
+          title: string;
+          message: string;
+          signature: string;
+          cta_label: string;
+          starts_at: string | null;
+          ends_at: string | null;
+          display_version: number;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          campaign_key: string;
+          name: string;
+          is_active?: boolean;
+          theme_id?: "new_year_gold" | "festive_emerald" | "literary_parchment";
+          animation_style?: "confetti" | "sparkles" | "none";
+          eyebrow?: string;
+          title: string;
+          message: string;
+          signature?: string;
+          cta_label?: string;
+          starts_at?: string | null;
+          ends_at?: string | null;
+          display_version?: number;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          campaign_key?: string;
+          name?: string;
+          is_active?: boolean;
+          theme_id?: "new_year_gold" | "festive_emerald" | "literary_parchment";
+          animation_style?: "confetti" | "sparkles" | "none";
+          eyebrow?: string;
+          title?: string;
+          message?: string;
+          signature?: string;
+          cta_label?: string;
+          starts_at?: string | null;
+          ends_at?: string | null;
+          display_version?: number;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
     };
     Views: {
       public_writers_view: {
@@ -446,6 +503,7 @@ export type WriterSpotlightRow = Database["public"]["Tables"]["writer_spotlights
 export type EmailBroadcastLogRow = Database["public"]["Tables"]["email_broadcast_logs"]["Row"];
 export type EmailBroadcastLogInsert =
   Database["public"]["Tables"]["email_broadcast_logs"]["Insert"];
+export type SeasonalGreetingRow = Database["public"]["Tables"]["seasonal_greetings"]["Row"];
 
 /** Shape returned by get_writer_dashboard_by_token() RPC.
  *  Only returned when token matches an is_featured=true writer.
