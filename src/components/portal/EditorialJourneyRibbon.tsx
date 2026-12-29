@@ -17,13 +17,11 @@ export function EditorialJourneyRibbon() {
   const uid = useId().replace(/:/g, "_");
   const desktopLeftPathId = `${uid}-d-left-path`;
   const desktopRightPathId = `${uid}-d-right-path`;
-  const desktopParchmentGradId = `${uid}-d-parchment`;
   const desktopGoldGradId = `${uid}-d-gold`;
   const desktopGoldBorderId = `${uid}-d-gold-border`;
 
   const mobileLeftPathId = `${uid}-m-left-path`;
   const mobileRightPathId = `${uid}-m-right-path`;
-  const mobileParchmentGradId = `${uid}-m-parchment`;
   const mobileGoldGradId = `${uid}-m-gold`;
   const mobileGoldBorderId = `${uid}-m-gold-border`;
 
@@ -39,30 +37,43 @@ export function EditorialJourneyRibbon() {
   const mobileLeftMeasureRef = useRef<SVGTextElement | null>(null);
   const mobileRightMeasureRef = useRef<SVGTextElement | null>(null);
 
-  const [isHovered, setIsHovered] = useState(false);
+  const hoveredRef = useRef(false);
+  const supportsFineHoverRef = useRef(false);
   const [isInView, setIsInView] = useState(true);
   const [reducedMotion, setReducedMotion] = useState(false);
 
-  const isHoveredRef = useRef(isHovered);
   const isInViewRef = useRef(isInView);
-  isHoveredRef.current = isHovered;
   isInViewRef.current = isInView;
 
-  // Track reduced-motion preference & visibility
+  // Track reduced-motion preference, fine hover pointer capability, & visibility
   useEffect(() => {
     if (typeof window === "undefined") return;
 
-    const mediaQuery =
+    const motionQuery =
       typeof window.matchMedia === "function"
         ? window.matchMedia("(prefers-reduced-motion: reduce)")
         : null;
+    const hoverQuery =
+      typeof window.matchMedia === "function"
+        ? window.matchMedia("(hover: hover) and (pointer: fine)")
+        : null;
 
     const updateReducedMotion = () => {
-      setReducedMotion(mediaQuery ? mediaQuery.matches : false);
+      setReducedMotion(motionQuery ? motionQuery.matches : false);
     };
-    updateReducedMotion();
+    const updateHoverSupport = () => {
+      const fine = hoverQuery ? hoverQuery.matches : false;
+      supportsFineHoverRef.current = fine;
+      if (!fine) {
+        hoveredRef.current = false;
+      }
+    };
 
-    mediaQuery?.addEventListener("change", updateReducedMotion);
+    updateReducedMotion();
+    updateHoverSupport();
+
+    motionQuery?.addEventListener("change", updateReducedMotion);
+    hoverQuery?.addEventListener("change", updateHoverSupport);
 
     const sectionEl = sectionRef.current;
     let observer: IntersectionObserver | null = null;
@@ -80,7 +91,8 @@ export function EditorialJourneyRibbon() {
     }
 
     return () => {
-      mediaQuery?.removeEventListener("change", updateReducedMotion);
+      motionQuery?.removeEventListener("change", updateReducedMotion);
+      hoverQuery?.removeEventListener("change", updateHoverSupport);
       observer?.disconnect();
     };
   }, []);
@@ -153,7 +165,9 @@ export function EditorialJourneyRibbon() {
       const dt = Math.min(0.05, Math.max(0, (timestamp - lastTimestamp) / 1000));
       lastTimestamp = timestamp;
 
-      if (!isHoveredRef.current && isInViewRef.current) {
+      const shouldPauseForHover = supportsFineHoverRef.current && hoveredRef.current;
+
+      if (!shouldPauseForHover && isInViewRef.current) {
         const mobile = isMobileViewport();
         const speed = mobile ? MOBILE_SPEED_PX_PER_SEC : DESKTOP_SPEED_PX_PER_SEC;
         const leftTp = mobile ? mobileLeftTextPathRef.current : desktopLeftTextPathRef.current;
@@ -190,10 +204,29 @@ export function EditorialJourneyRibbon() {
     <section
       ref={sectionRef}
       aria-label="From manuscript draft to published novel on Urdu Novel Bank"
-      onMouseEnter={() => setIsHovered(true)}
-      onMouseLeave={() => setIsHovered(false)}
+      onPointerEnter={(e) => {
+        if (e.pointerType === "mouse" && supportsFineHoverRef.current) {
+          hoveredRef.current = true;
+        }
+      }}
+      onPointerLeave={(e) => {
+        if (e.pointerType === "mouse") {
+          hoveredRef.current = false;
+        }
+      }}
+      onPointerCancel={() => {
+        hoveredRef.current = false;
+      }}
       className="relative w-full overflow-x-clip bg-background py-5 sm:py-7 select-none"
     >
+      {/* Subtle Grounded Editorial Book-Paper Showcase Frame */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 z-0 flex items-center justify-center px-4 sm:px-5"
+      >
+        <div className="h-[136px] sm:h-[168px] lg:h-[184px] w-full max-w-6xl rounded-2xl sm:rounded-3xl border border-[#EADBC2]/80 bg-gradient-to-br from-[#FBF2E1]/85 via-[#FDF8EE] to-[#F5E6CB]/70 shadow-[inset_0_1px_0_rgba(255,255,255,0.75)]" />
+      </div>
+
       {/* Soft edge-dissolve gradients blending seamlessly into --background */}
       <div
         aria-hidden="true"
@@ -209,28 +242,22 @@ export function EditorialJourneyRibbon() {
         viewBox="0 0 1440 200"
         preserveAspectRatio="xMidYMid slice"
         aria-hidden="true"
-        className="hidden sm:block w-full h-[164px] lg:h-[188px]"
+        className="relative z-[5] hidden sm:block w-full h-[164px] lg:h-[188px]"
       >
         <defs>
-          <path id={desktopLeftPathId} d="M -80 142 C 210 158, 460 56, 720 100" />
-          <path id={desktopRightPathId} d="M 720 100 C 980 144, 1210 42, 1520 68" />
-
-          <linearGradient id={desktopParchmentGradId} x1="0%" y1="0%" x2="100%" y2="0%">
-            <stop offset="0%" stopColor="#EFE1CA" />
-            <stop offset="65%" stopColor="#F5E9D3" />
-            <stop offset="100%" stopColor="#EFE0C6" />
-          </linearGradient>
+          <path id={desktopLeftPathId} d="M -80 134 C 220 162, 470 72, 720 108" />
+          <path id={desktopRightPathId} d="M 720 108 C 970 144, 1200 28, 1520 48" />
 
           <linearGradient id={desktopGoldGradId} x1="0%" y1="0%" x2="100%" y2="0%">
-            <stop offset="0%" stopColor="#C48832" />
-            <stop offset="48%" stopColor="#E0B463" />
+            <stop offset="0%" stopColor="#C98C32" />
+            <stop offset="48%" stopColor="#E4BA6B" />
             <stop offset="100%" stopColor="#D4A24C" />
           </linearGradient>
 
           <linearGradient id={desktopGoldBorderId} x1="0%" y1="0%" x2="100%" y2="0%">
-            <stop offset="0%" stopColor="#A96E1F" stopOpacity="0.45" />
-            <stop offset="50%" stopColor="#F7DC9F" stopOpacity="0.65" />
-            <stop offset="100%" stopColor="#B87E2B" stopOpacity="0.45" />
+            <stop offset="0%" stopColor="#A96E1F" stopOpacity="0.42" />
+            <stop offset="50%" stopColor="#F8DFA6" stopOpacity="0.68" />
+            <stop offset="100%" stopColor="#B87E2B" stopOpacity="0.42" />
           </linearGradient>
         </defs>
 
@@ -262,21 +289,17 @@ export function EditorialJourneyRibbon() {
           {RIGHT_PHRASE}
         </text>
 
-        {/* Left Incoming Manuscript Stream */}
-        <use
-          href={`#${desktopLeftPathId}`}
-          fill="none"
-          stroke="#E2CFAF"
-          strokeWidth="42"
-          strokeLinecap="round"
-        />
-        <use
-          href={`#${desktopLeftPathId}`}
-          fill="none"
-          stroke={`url(#${desktopParchmentGradId})`}
-          strokeWidth="40"
-          strokeLinecap="round"
-        />
+        {/* Left Incoming Unboxed Manuscript Stream + Whisper-Thin Hairline */}
+        <g transform="translate(0 16)">
+          <use
+            href={`#${desktopLeftPathId}`}
+            fill="none"
+            stroke="#DFCBB0"
+            strokeOpacity="0.7"
+            strokeWidth="1"
+            strokeLinecap="round"
+          />
+        </g>
         <text
           fill="#6B5842"
           fontFamily="var(--font-sans)"
@@ -291,7 +314,7 @@ export function EditorialJourneyRibbon() {
           </textPath>
         </text>
 
-        {/* Right Outgoing Champagne-Gold Published Ribbon */}
+        {/* Right Outgoing Solid Sweeping Champagne-Gold Published Ribbon */}
         <g transform="translate(0 4)">
           <use
             href={`#${desktopRightPathId}`}
@@ -343,28 +366,22 @@ export function EditorialJourneyRibbon() {
         viewBox="0 0 420 150"
         preserveAspectRatio="xMidYMid slice"
         aria-hidden="true"
-        className="block sm:hidden w-full h-[142px]"
+        className="relative z-[5] block sm:hidden w-full h-[142px]"
       >
         <defs>
-          <path id={mobileLeftPathId} d="M -40 104 C 65 114, 130 54, 210 75" />
-          <path id={mobileRightPathId} d="M 210 75 C 290 96, 355 36, 460 50" />
-
-          <linearGradient id={mobileParchmentGradId} x1="0%" y1="0%" x2="100%" y2="0%">
-            <stop offset="0%" stopColor="#EFE1CA" />
-            <stop offset="65%" stopColor="#F5E9D3" />
-            <stop offset="100%" stopColor="#EFE0C6" />
-          </linearGradient>
+          <path id={mobileLeftPathId} d="M -40 98 C 65 114, 135 60, 210 82" />
+          <path id={mobileRightPathId} d="M 210 82 C 285 104, 350 22, 460 34" />
 
           <linearGradient id={mobileGoldGradId} x1="0%" y1="0%" x2="100%" y2="0%">
-            <stop offset="0%" stopColor="#C48832" />
-            <stop offset="48%" stopColor="#E0B463" />
+            <stop offset="0%" stopColor="#C98C32" />
+            <stop offset="48%" stopColor="#E4BA6B" />
             <stop offset="100%" stopColor="#D4A24C" />
           </linearGradient>
 
           <linearGradient id={mobileGoldBorderId} x1="0%" y1="0%" x2="100%" y2="0%">
-            <stop offset="0%" stopColor="#A96E1F" stopOpacity="0.45" />
-            <stop offset="50%" stopColor="#F7DC9F" stopOpacity="0.65" />
-            <stop offset="100%" stopColor="#B87E2B" stopOpacity="0.45" />
+            <stop offset="0%" stopColor="#A96E1F" stopOpacity="0.42" />
+            <stop offset="50%" stopColor="#F8DFA6" stopOpacity="0.68" />
+            <stop offset="100%" stopColor="#B87E2B" stopOpacity="0.42" />
           </linearGradient>
         </defs>
 
@@ -396,21 +413,17 @@ export function EditorialJourneyRibbon() {
           {RIGHT_PHRASE}
         </text>
 
-        {/* Left Incoming Manuscript Stream */}
-        <use
-          href={`#${mobileLeftPathId}`}
-          fill="none"
-          stroke="#E2CFAF"
-          strokeWidth="35"
-          strokeLinecap="round"
-        />
-        <use
-          href={`#${mobileLeftPathId}`}
-          fill="none"
-          stroke={`url(#${mobileParchmentGradId})`}
-          strokeWidth="33"
-          strokeLinecap="round"
-        />
+        {/* Left Incoming Unboxed Manuscript Stream + Whisper-Thin Hairline */}
+        <g transform="translate(0 13)">
+          <use
+            href={`#${mobileLeftPathId}`}
+            fill="none"
+            stroke="#DFCBB0"
+            strokeOpacity="0.7"
+            strokeWidth="1"
+            strokeLinecap="round"
+          />
+        </g>
         <text
           fill="#6B5842"
           fontFamily="var(--font-sans)"
@@ -425,7 +438,7 @@ export function EditorialJourneyRibbon() {
           </textPath>
         </text>
 
-        {/* Right Outgoing Champagne-Gold Published Ribbon */}
+        {/* Right Outgoing Solid Sweeping Champagne-Gold Published Ribbon */}
         <g transform="translate(0 3)">
           <use
             href={`#${mobileRightPathId}`}
@@ -472,11 +485,14 @@ export function EditorialJourneyRibbon() {
         </text>
       </svg>
 
-      {/* Center Hub Medallion Framing BrandLogo */}
+      {/* Sleek Warm Ivory Double-Halo Capsule Pill Hub */}
       <div className="pointer-events-auto absolute left-1/2 top-1/2 z-10 -translate-x-1/2 -translate-y-1/2">
-        <div className="rounded-full bg-[#1B1410] p-2 sm:p-2.5 ring-1 ring-[#D4A24C]/75 shadow-[0_14px_34px_-10px_rgba(46,31,15,0.45)] transition-transform duration-300 hover:scale-[1.03]">
-          <div className="rounded-full ring-1 ring-[#D4A24C]/30 p-0.5">
-            <BrandLogo className="h-14 w-14 sm:h-[74px] sm:w-[74px] lg:h-[84px] lg:w-[84px]" />
+        <div className="rounded-full bg-[#D4A24C]/16 p-1.5 sm:p-2 ring-1 ring-[#D4A24C]/25 backdrop-blur-[2px] transition-transform duration-300 hover:scale-[1.02]">
+          <div className="inline-flex items-center gap-2 sm:gap-2.5 rounded-full border border-[#E2C9A0] bg-[#FFFCF5] py-1.5 pl-1.5 pr-3.5 sm:py-2 sm:pl-2 sm:pr-5 shadow-[0_10px_28px_-10px_rgba(159,84,5,0.28)]">
+            <BrandLogo className="h-9 w-9 sm:h-11 sm:w-11 shrink-0" />
+            <span className="font-serif text-sm sm:text-base font-semibold tracking-tight text-[#2E1F0F] whitespace-nowrap">
+              Urdu Novel Bank
+            </span>
           </div>
         </div>
       </div>
