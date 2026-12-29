@@ -2,28 +2,40 @@ import { useEffect, useId, useRef, useState } from "react";
 import { BrandWordmark } from "@/components/portal/BrandWordmark";
 
 const LEFT_PHRASE =
-  "Draft Manuscript  ✦  Word or InPage  ✦  Editorial Review  ✦  Cover & Layout  ✦  ";
+  "Draft Manuscript\u00A0\u00A0\u00A0✦\u00A0\u00A0\u00A0Word or InPage\u00A0\u00A0\u00A0✦\u00A0\u00A0\u00A0Editorial Review\u00A0\u00A0\u00A0✦\u00A0\u00A0\u00A0Cover & Layout\u00A0\u00A0\u00A0✦\u00A0\u00A0\u00A0";
 const RIGHT_PHRASE =
-  "Published Live  ✦  Writer Directory  ✦  Author Profile  ✦  Thousands of Readers  ✦  ";
+  "Published Live\u00A0\u00A0\u00A0✦\u00A0\u00A0\u00A0Writer Directory\u00A0\u00A0\u00A0✦\u00A0\u00A0\u00A0Author Profile\u00A0\u00A0\u00A0✦\u00A0\u00A0\u00A0Thousands of Readers\u00A0\u00A0\u00A0✦\u00A0\u00A0\u00A0";
 
 const PHRASE_REPEATS = 6;
 const LEFT_TRACK_TEXT = LEFT_PHRASE.repeat(PHRASE_REPEATS);
 const RIGHT_TRACK_TEXT = RIGHT_PHRASE.repeat(PHRASE_REPEATS);
 
-const DESKTOP_SPEED_PX_PER_SEC = 32;
-const MOBILE_SPEED_PX_PER_SEC = 24;
+const DESKTOP_SPEED_PX_PER_SEC = 30;
+const MOBILE_SPEED_PX_PER_SEC = 20;
+
+const SHARED_TEXT_PROPS = {
+  fontFamily: "var(--font-sans)",
+  letterSpacing: "0.035em",
+  wordSpacing: "0.14em",
+} as const;
+
+const GOLD_RIBBON_STOPS = [
+  { offset: "0%", stopColor: "#D9AA56" },
+  { offset: "50%", stopColor: "#EAC882" },
+  { offset: "100%", stopColor: "#D5A24A" },
+] as const;
 
 export function EditorialJourneyRibbon() {
   const uid = useId().replace(/:/g, "_");
   const desktopLeftPathId = `${uid}-d-left-path`;
   const desktopRightPathId = `${uid}-d-right-path`;
   const desktopGoldGradId = `${uid}-d-gold`;
-  const desktopGoldBorderId = `${uid}-d-gold-border`;
+  const desktopShadowId = `${uid}-d-shadow`;
 
   const mobileLeftPathId = `${uid}-m-left-path`;
   const mobileRightPathId = `${uid}-m-right-path`;
   const mobileGoldGradId = `${uid}-m-gold`;
-  const mobileGoldBorderId = `${uid}-m-gold-border`;
+  const mobileShadowId = `${uid}-m-shadow`;
 
   const sectionRef = useRef<HTMLElement | null>(null);
 
@@ -224,7 +236,7 @@ export function EditorialJourneyRibbon() {
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 z-0 flex items-center justify-center px-4 sm:px-5"
       >
-        <div className="h-[136px] sm:h-[168px] lg:h-[184px] w-full max-w-6xl rounded-2xl sm:rounded-3xl border border-[#EADBC2]/80 bg-gradient-to-br from-[#FBF2E1]/85 via-[#FDF8EE] to-[#F5E6CB]/70 shadow-[inset_0_1px_0_rgba(255,255,255,0.75)]" />
+        <div className="h-[112px] sm:h-[152px] lg:h-[168px] w-full max-w-6xl rounded-2xl sm:rounded-3xl border border-[#EADBC2]/65 bg-gradient-to-br from-[#FBF2E1]/85 via-[#FDF8EE] to-[#F5E6CB]/70 shadow-[inset_0_1px_0_rgba(255,255,255,0.75)]" />
       </div>
 
       {/* Soft edge-dissolve gradients blending seamlessly into --background */}
@@ -239,26 +251,37 @@ export function EditorialJourneyRibbon() {
 
       {/* Desktop / Tablet S-Wave SVG */}
       <svg
-        viewBox="0 0 1440 200"
+        viewBox="0 0 1440 176"
         preserveAspectRatio="xMidYMid slice"
         aria-hidden="true"
-        className="relative z-[5] hidden sm:block w-full h-[164px] lg:h-[188px]"
+        className="relative z-[5] hidden sm:block w-full h-[156px] lg:h-[172px]"
       >
         <defs>
-          <path id={desktopLeftPathId} d="M -80 134 C 220 162, 470 72, 720 108" />
-          <path id={desktopRightPathId} d="M 720 108 C 970 144, 1200 28, 1520 48" />
+          <path id={desktopLeftPathId} d="M -80 116 C 230 136, 470 64, 720 88" />
+          <path id={desktopRightPathId} d="M 720 88 C 970 112, 1190 36, 1520 50" />
 
           <linearGradient id={desktopGoldGradId} x1="0%" y1="0%" x2="100%" y2="0%">
-            <stop offset="0%" stopColor="#C98C32" />
-            <stop offset="48%" stopColor="#E4BA6B" />
-            <stop offset="100%" stopColor="#D4A24C" />
+            {GOLD_RIBBON_STOPS.map((stop) => (
+              <stop key={stop.offset} offset={stop.offset} stopColor={stop.stopColor} />
+            ))}
           </linearGradient>
 
-          <linearGradient id={desktopGoldBorderId} x1="0%" y1="0%" x2="100%" y2="0%">
-            <stop offset="0%" stopColor="#A96E1F" stopOpacity="0.42" />
-            <stop offset="50%" stopColor="#F8DFA6" stopOpacity="0.68" />
-            <stop offset="100%" stopColor="#B87E2B" stopOpacity="0.42" />
-          </linearGradient>
+          <filter
+            id={desktopShadowId}
+            filterUnits="userSpaceOnUse"
+            x="640"
+            y="-20"
+            width="960"
+            height="216"
+          >
+            <feDropShadow
+              dx="0"
+              dy="2"
+              stdDeviation="2.5"
+              floodColor="rgb(159, 84, 5)"
+              floodOpacity="0.12"
+            />
+          </filter>
         </defs>
 
         {/* Hidden text measurement elements matching active font metrics */}
@@ -267,10 +290,9 @@ export function EditorialJourneyRibbon() {
           x="-9999"
           y="-9999"
           opacity="0"
-          fontFamily="var(--font-sans)"
-          fontSize="14"
-          fontWeight="500"
-          letterSpacing="0.03em"
+          {...SHARED_TEXT_PROPS}
+          fontSize="13.5"
+          fontWeight="400"
           style={{ whiteSpace: "pre" }}
         >
           {LEFT_PHRASE}
@@ -280,32 +302,30 @@ export function EditorialJourneyRibbon() {
           x="-9999"
           y="-9999"
           opacity="0"
-          fontFamily="var(--font-sans)"
-          fontSize="14.5"
-          fontWeight="600"
-          letterSpacing="0.025em"
+          {...SHARED_TEXT_PROPS}
+          fontSize="13.5"
+          fontWeight="500"
           style={{ whiteSpace: "pre" }}
         >
           {RIGHT_PHRASE}
         </text>
 
         {/* Left Incoming Unboxed Manuscript Stream + Whisper-Thin Hairline */}
-        <g transform="translate(0 16)">
+        <g transform="translate(0 12)">
           <use
             href={`#${desktopLeftPathId}`}
             fill="none"
-            stroke="#DFCBB0"
-            strokeOpacity="0.7"
-            strokeWidth="1"
+            stroke="#E2D1B5"
+            strokeOpacity="0.55"
+            strokeWidth="0.75"
             strokeLinecap="round"
           />
         </g>
         <text
-          fill="#6B5842"
-          fontFamily="var(--font-sans)"
-          fontSize="14"
-          fontWeight="500"
-          letterSpacing="0.03em"
+          fill="#7A654C"
+          {...SHARED_TEXT_PROPS}
+          fontSize="13.5"
+          fontWeight="400"
           dominantBaseline="central"
           style={{ whiteSpace: "pre" }}
         >
@@ -314,44 +334,20 @@ export function EditorialJourneyRibbon() {
           </textPath>
         </text>
 
-        {/* Right Outgoing Solid Sweeping Champagne-Gold Published Ribbon */}
-        <g transform="translate(0 4)">
-          <use
-            href={`#${desktopRightPathId}`}
-            fill="none"
-            stroke="rgba(46, 31, 15, 0.14)"
-            strokeWidth="46"
-            strokeLinecap="round"
-          />
-        </g>
-        <use
-          href={`#${desktopRightPathId}`}
-          fill="none"
-          stroke={`url(#${desktopGoldBorderId})`}
-          strokeWidth="46"
-          strokeLinecap="round"
-        />
+        {/* Right Outgoing Clean Satin Champagne-Gold Published Ribbon */}
         <use
           href={`#${desktopRightPathId}`}
           fill="none"
           stroke={`url(#${desktopGoldGradId})`}
-          strokeWidth="44"
+          strokeWidth="34"
           strokeLinecap="round"
-        />
-        <use
-          href={`#${desktopRightPathId}`}
-          fill="none"
-          stroke="#FFF6E2"
-          strokeOpacity="0.22"
-          strokeWidth="38"
-          strokeLinecap="round"
+          filter={`url(#${desktopShadowId})`}
         />
         <text
-          fill="#2B1E14"
-          fontFamily="var(--font-sans)"
-          fontSize="14.5"
-          fontWeight="600"
-          letterSpacing="0.025em"
+          fill="#3B2614"
+          {...SHARED_TEXT_PROPS}
+          fontSize="13.5"
+          fontWeight="500"
           dominantBaseline="central"
           style={{ whiteSpace: "pre" }}
         >
@@ -363,26 +359,37 @@ export function EditorialJourneyRibbon() {
 
       {/* Dedicated Mobile S-Wave SVG */}
       <svg
-        viewBox="0 0 420 150"
+        viewBox="0 0 420 124"
         preserveAspectRatio="xMidYMid slice"
         aria-hidden="true"
-        className="relative z-[5] block sm:hidden w-full h-[142px]"
+        className="relative z-[5] block sm:hidden w-full h-[116px]"
       >
         <defs>
-          <path id={mobileLeftPathId} d="M -40 98 C 65 114, 135 60, 210 82" />
-          <path id={mobileRightPathId} d="M 210 82 C 285 104, 350 22, 460 34" />
+          <path id={mobileLeftPathId} d="M -30 82 C 55 94, 130 48, 210 62" />
+          <path id={mobileRightPathId} d="M 210 62 C 285 76, 345 30, 450 38" />
 
           <linearGradient id={mobileGoldGradId} x1="0%" y1="0%" x2="100%" y2="0%">
-            <stop offset="0%" stopColor="#C98C32" />
-            <stop offset="48%" stopColor="#E4BA6B" />
-            <stop offset="100%" stopColor="#D4A24C" />
+            {GOLD_RIBBON_STOPS.map((stop) => (
+              <stop key={stop.offset} offset={stop.offset} stopColor={stop.stopColor} />
+            ))}
           </linearGradient>
 
-          <linearGradient id={mobileGoldBorderId} x1="0%" y1="0%" x2="100%" y2="0%">
-            <stop offset="0%" stopColor="#A96E1F" stopOpacity="0.42" />
-            <stop offset="50%" stopColor="#F8DFA6" stopOpacity="0.68" />
-            <stop offset="100%" stopColor="#B87E2B" stopOpacity="0.42" />
-          </linearGradient>
+          <filter
+            id={mobileShadowId}
+            filterUnits="userSpaceOnUse"
+            x="160"
+            y="-20"
+            width="340"
+            height="164"
+          >
+            <feDropShadow
+              dx="0"
+              dy="2"
+              stdDeviation="2.5"
+              floodColor="rgb(159, 84, 5)"
+              floodOpacity="0.12"
+            />
+          </filter>
         </defs>
 
         {/* Hidden text measurement elements matching active mobile font metrics */}
@@ -391,10 +398,9 @@ export function EditorialJourneyRibbon() {
           x="-9999"
           y="-9999"
           opacity="0"
-          fontFamily="var(--font-sans)"
-          fontSize="12"
-          fontWeight="500"
-          letterSpacing="0.025em"
+          {...SHARED_TEXT_PROPS}
+          fontSize="9.8"
+          fontWeight="400"
           style={{ whiteSpace: "pre" }}
         >
           {LEFT_PHRASE}
@@ -404,32 +410,30 @@ export function EditorialJourneyRibbon() {
           x="-9999"
           y="-9999"
           opacity="0"
-          fontFamily="var(--font-sans)"
-          fontSize="12.5"
-          fontWeight="600"
-          letterSpacing="0.02em"
+          {...SHARED_TEXT_PROPS}
+          fontSize="10"
+          fontWeight="500"
           style={{ whiteSpace: "pre" }}
         >
           {RIGHT_PHRASE}
         </text>
 
         {/* Left Incoming Unboxed Manuscript Stream + Whisper-Thin Hairline */}
-        <g transform="translate(0 13)">
+        <g transform="translate(0 9)">
           <use
             href={`#${mobileLeftPathId}`}
             fill="none"
-            stroke="#DFCBB0"
-            strokeOpacity="0.7"
-            strokeWidth="1"
+            stroke="#E2D1B5"
+            strokeOpacity="0.55"
+            strokeWidth="0.75"
             strokeLinecap="round"
           />
         </g>
         <text
-          fill="#6B5842"
-          fontFamily="var(--font-sans)"
-          fontSize="12"
-          fontWeight="500"
-          letterSpacing="0.025em"
+          fill="#7A654C"
+          {...SHARED_TEXT_PROPS}
+          fontSize="9.8"
+          fontWeight="400"
           dominantBaseline="central"
           style={{ whiteSpace: "pre" }}
         >
@@ -438,44 +442,20 @@ export function EditorialJourneyRibbon() {
           </textPath>
         </text>
 
-        {/* Right Outgoing Solid Sweeping Champagne-Gold Published Ribbon */}
-        <g transform="translate(0 3)">
-          <use
-            href={`#${mobileRightPathId}`}
-            fill="none"
-            stroke="rgba(46, 31, 15, 0.14)"
-            strokeWidth="38"
-            strokeLinecap="round"
-          />
-        </g>
-        <use
-          href={`#${mobileRightPathId}`}
-          fill="none"
-          stroke={`url(#${mobileGoldBorderId})`}
-          strokeWidth="38"
-          strokeLinecap="round"
-        />
+        {/* Right Outgoing Clean Satin Champagne-Gold Published Ribbon */}
         <use
           href={`#${mobileRightPathId}`}
           fill="none"
           stroke={`url(#${mobileGoldGradId})`}
-          strokeWidth="36"
+          strokeWidth="22"
           strokeLinecap="round"
-        />
-        <use
-          href={`#${mobileRightPathId}`}
-          fill="none"
-          stroke="#FFF6E2"
-          strokeOpacity="0.22"
-          strokeWidth="31"
-          strokeLinecap="round"
+          filter={`url(#${mobileShadowId})`}
         />
         <text
-          fill="#2B1E14"
-          fontFamily="var(--font-sans)"
-          fontSize="12.5"
-          fontWeight="600"
-          letterSpacing="0.02em"
+          fill="#3B2614"
+          {...SHARED_TEXT_PROPS}
+          fontSize="10"
+          fontWeight="500"
           dominantBaseline="central"
           style={{ whiteSpace: "pre" }}
         >
@@ -487,12 +467,12 @@ export function EditorialJourneyRibbon() {
 
       {/* Compact Warm Ivory Double-Halo BrandWordmark Pill Hub */}
       <div className="pointer-events-auto absolute left-1/2 top-1/2 z-10 -translate-x-1/2 -translate-y-1/2">
-        <div className="rounded-full bg-[#D4A24C]/12 p-1 ring-1 ring-[#D4A24C]/22 backdrop-blur-[2px] transition-transform duration-300 hover:scale-[1.02]">
-          <div className="inline-flex items-center justify-center rounded-full border border-[#E2C9A0] bg-[#FFFCF5] px-3.5 py-1.5 sm:px-5 sm:py-2 shadow-[0_8px_22px_-10px_rgba(159,84,5,0.24)]">
+        <div className="rounded-full bg-[#D4A24C]/10 p-[3px] sm:p-1 ring-1 ring-[#D4A24C]/20 backdrop-blur-[2px] transition-transform duration-300 hover:scale-[1.02]">
+          <div className="inline-flex items-center justify-center rounded-full border border-[#E5CFA9]/90 bg-[#FFFCF5] px-2.5 py-1 sm:px-5 sm:py-2 shadow-[0_6px_18px_-8px_rgba(159,84,5,0.22)]">
             <BrandWordmark
               variant="original"
               title="Urdu Novel Bank"
-              className="h-[30px] sm:h-9 lg:h-10 w-auto aspect-[965/375] shrink-0 block -translate-y-px"
+              className="h-[21px] sm:h-9 lg:h-10 w-auto aspect-[965/375] shrink-0 block -translate-y-px"
             />
           </div>
         </div>
