@@ -25,6 +25,7 @@ import { SEO } from "@/components/SEO";
 import { TrustpilotPromo } from "@/components/portal/TrustpilotPromo";
 import { HANDBOOK_CONFIG, getHandbookDownloadProps } from "@/config/handbook";
 import { SeasonalGreetingHost } from "@/features/greetings/SeasonalGreetingHost";
+import { EditorialJourneyRibbon } from "@/components/portal/EditorialJourneyRibbon";
 
 const steps = [
   {
@@ -142,7 +143,9 @@ export default function Index() {
         </div>
       </section>
 
-      <section className="mx-auto max-w-6xl px-5 py-20">
+      <EditorialJourneyRibbon />
+
+      <section className="mx-auto max-w-6xl px-5 pt-10 pb-20 sm:pt-12">
         <div className="grid gap-10 lg:grid-cols-2">
           <FadeIn>
             <h2 className="text-2xl font-semibold sm:text-3xl">What is Urdu Novel Bank?</h2>
