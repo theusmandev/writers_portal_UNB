@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from "react";
-import { BrandLogo } from "@/components/portal/BrandLogo";
+import { BrandWordmark } from "@/components/portal/BrandWordmark";
 
 const LEFT_PHRASE =
   "Draft Manuscript  ✦  Word or InPage  ✦  Editorial Review  ✦  Cover & Layout  ✦  ";
@@ -485,14 +485,15 @@ export function EditorialJourneyRibbon() {
         </text>
       </svg>
 
-      {/* Sleek Warm Ivory Double-Halo Capsule Pill Hub */}
+      {/* Compact Warm Ivory Double-Halo BrandWordmark Pill Hub */}
       <div className="pointer-events-auto absolute left-1/2 top-1/2 z-10 -translate-x-1/2 -translate-y-1/2">
-        <div className="rounded-full bg-[#D4A24C]/16 p-1.5 sm:p-2 ring-1 ring-[#D4A24C]/25 backdrop-blur-[2px] transition-transform duration-300 hover:scale-[1.02]">
-          <div className="inline-flex items-center gap-2 sm:gap-2.5 rounded-full border border-[#E2C9A0] bg-[#FFFCF5] py-1.5 pl-1.5 pr-3.5 sm:py-2 sm:pl-2 sm:pr-5 shadow-[0_10px_28px_-10px_rgba(159,84,5,0.28)]">
-            <BrandLogo className="h-9 w-9 sm:h-11 sm:w-11 shrink-0" />
-            <span className="font-serif text-sm sm:text-base font-semibold tracking-tight text-[#2E1F0F] whitespace-nowrap">
-              Urdu Novel Bank
-            </span>
+        <div className="rounded-full bg-[#D4A24C]/12 p-1 ring-1 ring-[#D4A24C]/22 backdrop-blur-[2px] transition-transform duration-300 hover:scale-[1.02]">
+          <div className="inline-flex items-center justify-center rounded-full border border-[#E2C9A0] bg-[#FFFCF5] px-3.5 py-1.5 sm:px-5 sm:py-2 shadow-[0_8px_22px_-10px_rgba(159,84,5,0.24)]">
+            <BrandWordmark
+              variant="original"
+              title="Urdu Novel Bank"
+              className="h-[30px] sm:h-9 lg:h-10 w-auto aspect-[965/375] shrink-0 block -translate-y-px"
+            />
           </div>
         </div>
       </div>
