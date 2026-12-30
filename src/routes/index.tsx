@@ -26,6 +26,7 @@ import { TrustpilotPromo } from "@/components/portal/TrustpilotPromo";
 import { HANDBOOK_CONFIG, getHandbookDownloadProps } from "@/config/handbook";
 import { SeasonalGreetingHost } from "@/features/greetings/SeasonalGreetingHost";
 import { EditorialJourneyRibbon } from "@/components/portal/EditorialJourneyRibbon";
+import { PortalNumbersDeck } from "@/components/portal/PortalNumbersDeck";
 
 const steps = [
   {
@@ -229,6 +230,8 @@ export default function Index() {
           </div>
         </FadeIn>
       </section>
+
+      <PortalNumbersDeck />
 
       <section>
         <div className="mx-auto max-w-6xl px-5 py-20">
