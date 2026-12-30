@@ -71,7 +71,7 @@ const STATS_CARDS: readonly StatsCardItem[] = [
 export function PortalNumbersDeck({ writerCount }: PortalNumbersDeckProps) {
   const formattedWritersCount =
     typeof writerCount === "number" && Number.isFinite(writerCount) && writerCount > 0
-      ? writerCount.toLocaleString("en-US")
+      ? `${writerCount.toLocaleString("en-US")}+`
       : null;
 
   return (
