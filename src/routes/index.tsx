@@ -65,6 +65,7 @@ type SpotlightListItem = {
 
 export default function Index() {
   const [writers, setWriters] = useState<PublicWriterRow[]>([]);
+  const [totalWritersCount, setTotalWritersCount] = useState<number | undefined>(undefined);
   const [latestSpotlight, setLatestSpotlight] = useState<SpotlightListItem | null>(null);
 
   useEffect(() => {
@@ -75,6 +76,7 @@ export default function Index() {
       ]);
 
       if (writersRes.success && writersRes.data.length > 0) {
+        setTotalWritersCount(writersRes.data.length);
         const shuffled = [...writersRes.data];
         for (let i = shuffled.length - 1; i > 0; i--) {
           const j = Math.floor(Math.random() * (i + 1));
@@ -231,7 +233,7 @@ export default function Index() {
         </FadeIn>
       </section>
 
-      <PortalNumbersDeck />
+      <PortalNumbersDeck writerCount={totalWritersCount} />
 
       <section>
         <div className="mx-auto max-w-6xl px-5 py-20">

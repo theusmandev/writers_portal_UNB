@@ -1,5 +1,9 @@
 import { Award, BookOpen, Feather, type LucideIcon } from "lucide-react";
 
+export interface PortalNumbersDeckProps {
+  writerCount?: number | undefined;
+}
+
 interface StatsCardItem {
   readonly index: string;
   readonly value: string;
@@ -48,7 +52,7 @@ const STATS_CARDS: readonly StatsCardItem[] = [
   },
   {
     index: "03",
-    value: "3+ Years",
+    value: "3.5 Years",
     description:
       "Dedicated Urdu literary publishing, editorial formatting, and steady reader growth.",
     Icon: Award,
@@ -64,7 +68,12 @@ const STATS_CARDS: readonly StatsCardItem[] = [
   },
 ];
 
-export function PortalNumbersDeck() {
+export function PortalNumbersDeck({ writerCount }: PortalNumbersDeckProps) {
+  const formattedWritersCount =
+    typeof writerCount === "number" && Number.isFinite(writerCount) && writerCount > 0
+      ? writerCount.toLocaleString("en-US")
+      : null;
+
   return (
     <section
       aria-labelledby="unb-numbers-heading"
@@ -149,6 +158,9 @@ export function PortalNumbersDeck() {
           <div className="mx-auto flex w-full max-w-[460px] flex-col gap-12 pb-6 sm:gap-16 lg:ml-auto lg:mr-0 lg:max-w-[490px] lg:gap-24 lg:pb-10">
             {STATS_CARDS.map((card) => {
               const Icon = card.Icon;
+              const displayValue =
+                card.index === "02" && formattedWritersCount ? formattedWritersCount : card.value;
+
               return (
                 <article
                   key={card.index}
@@ -169,7 +181,7 @@ export function PortalNumbersDeck() {
                     <p
                       className={`font-display text-5xl font-bold tracking-tight leading-none sm:text-[3.5rem] lg:text-6xl ${card.valueClassName}`}
                     >
-                      {card.value}
+                      {displayValue}
                     </p>
                     <p
                       className={`mt-3 max-w-[36ch] text-sm leading-relaxed opacity-85 sm:text-[15px] ${card.descriptionClassName}`}
