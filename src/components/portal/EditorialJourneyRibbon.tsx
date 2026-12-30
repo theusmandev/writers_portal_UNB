@@ -229,251 +229,269 @@ export function EditorialJourneyRibbon() {
       onPointerCancel={() => {
         hoveredRef.current = false;
       }}
-      className="relative w-full overflow-x-clip bg-background py-5 sm:py-7 select-none"
+      className="relative w-full overflow-x-clip bg-background pt-4 pb-5 sm:pt-6 sm:pb-7 select-none"
     >
-      {/* Subtle Grounded Editorial Book-Paper Showcase Frame */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 z-0 flex items-center justify-center px-4 sm:px-5"
-      >
-        <div className="h-[112px] sm:h-[152px] lg:h-[168px] w-full max-w-6xl rounded-2xl sm:rounded-3xl border border-[#EADBC2]/65 bg-gradient-to-br from-[#FBF2E1]/85 via-[#FDF8EE] to-[#F5E6CB]/70 shadow-[inset_0_1px_0_rgba(255,255,255,0.75)]" />
+      {/* Static Editorial Eyebrow Above Ribbon Stage */}
+      <div className="mx-auto mb-2.5 flex max-w-6xl items-center justify-center gap-2.5 px-4 sm:mb-3 sm:gap-3.5 sm:px-5">
+        <span
+          aria-hidden="true"
+          className="h-px w-5 shrink-0 bg-gradient-to-r from-transparent to-[#C9A875]/75 sm:w-8"
+        />
+        <p className="whitespace-nowrap text-center text-[10px] font-medium uppercase leading-none tracking-[0.2em] text-[#8B6D4B] sm:text-[11px] sm:tracking-[0.22em]">
+          From Manuscript to Published
+        </p>
+        <span
+          aria-hidden="true"
+          className="h-px w-5 shrink-0 bg-gradient-to-l from-transparent to-[#C9A875]/75 sm:w-8"
+        />
       </div>
 
-      {/* Soft edge-dissolve gradients blending seamlessly into --background */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-y-0 left-0 z-20 w-10 sm:w-28 bg-gradient-to-r from-background via-background/85 to-transparent"
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-y-0 right-0 z-20 w-10 sm:w-28 bg-gradient-to-l from-background via-background/85 to-transparent"
-      />
-
-      {/* Desktop / Tablet S-Wave SVG */}
-      <svg
-        viewBox="0 0 1440 176"
-        preserveAspectRatio="xMidYMid slice"
-        aria-hidden="true"
-        className="relative z-[5] hidden sm:block w-full h-[156px] lg:h-[172px]"
-      >
-        <defs>
-          <path id={desktopLeftPathId} d="M -80 116 C 230 136, 470 64, 720 88" />
-          <path id={desktopRightPathId} d="M 720 88 C 970 112, 1190 36, 1520 50" />
-
-          <linearGradient id={desktopGoldGradId} x1="0%" y1="0%" x2="100%" y2="0%">
-            {GOLD_RIBBON_STOPS.map((stop) => (
-              <stop key={stop.offset} offset={stop.offset} stopColor={stop.stopColor} />
-            ))}
-          </linearGradient>
-
-          <filter
-            id={desktopShadowId}
-            filterUnits="userSpaceOnUse"
-            x="640"
-            y="-20"
-            width="960"
-            height="216"
-          >
-            <feDropShadow
-              dx="0"
-              dy="2"
-              stdDeviation="2.5"
-              floodColor="rgb(159, 84, 5)"
-              floodOpacity="0.12"
-            />
-          </filter>
-        </defs>
-
-        {/* Hidden text measurement elements matching active font metrics */}
-        <text
-          ref={desktopLeftMeasureRef}
-          x="-9999"
-          y="-9999"
-          opacity="0"
-          {...SHARED_TEXT_PROPS}
-          fontSize="13.5"
-          fontWeight="400"
-          style={{ whiteSpace: "pre" }}
+      {/* Dedicated Ribbon Stage Container (isolates backdrop, edge fades, SVGs, and center hub) */}
+      <div className="relative w-full">
+        {/* Subtle Grounded Editorial Book-Paper Showcase Frame */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 z-0 flex items-center justify-center px-4 sm:px-5"
         >
-          {LEFT_PHRASE}
-        </text>
-        <text
-          ref={desktopRightMeasureRef}
-          x="-9999"
-          y="-9999"
-          opacity="0"
-          {...SHARED_TEXT_PROPS}
-          fontSize="13.5"
-          fontWeight="500"
-          style={{ whiteSpace: "pre" }}
-        >
-          {RIGHT_PHRASE}
-        </text>
+          <div className="h-[112px] sm:h-[152px] lg:h-[168px] w-full max-w-6xl rounded-2xl sm:rounded-3xl border border-[#EADBC2]/65 bg-gradient-to-br from-[#FBF2E1]/85 via-[#FDF8EE] to-[#F5E6CB]/70 shadow-[inset_0_1px_0_rgba(255,255,255,0.75)]" />
+        </div>
 
-        {/* Left Incoming Unboxed Manuscript Stream + Whisper-Thin Hairline */}
-        <g transform="translate(0 12)">
-          <use
-            href={`#${desktopLeftPathId}`}
-            fill="none"
-            stroke="#E2D1B5"
-            strokeOpacity="0.55"
-            strokeWidth="0.75"
-            strokeLinecap="round"
-          />
-        </g>
-        <text
-          fill="#7A654C"
-          {...SHARED_TEXT_PROPS}
-          fontSize="13.5"
-          fontWeight="400"
-          dominantBaseline="central"
-          style={{ whiteSpace: "pre" }}
-        >
-          <textPath ref={desktopLeftTextPathRef} href={`#${desktopLeftPathId}`} startOffset="0">
-            {LEFT_TRACK_TEXT}
-          </textPath>
-        </text>
-
-        {/* Right Outgoing Clean Satin Champagne-Gold Published Ribbon */}
-        <use
-          href={`#${desktopRightPathId}`}
-          fill="none"
-          stroke={`url(#${desktopGoldGradId})`}
-          strokeWidth="34"
-          strokeLinecap="round"
-          filter={`url(#${desktopShadowId})`}
+        {/* Soft edge-dissolve gradients blending seamlessly into --background */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-y-0 left-0 z-20 w-10 sm:w-28 bg-gradient-to-r from-background via-background/85 to-transparent"
         />
-        <text
-          fill="#3B2614"
-          {...SHARED_TEXT_PROPS}
-          fontSize="13.5"
-          fontWeight="500"
-          dominantBaseline="central"
-          style={{ whiteSpace: "pre" }}
-        >
-          <textPath ref={desktopRightTextPathRef} href={`#${desktopRightPathId}`} startOffset="0">
-            {RIGHT_TRACK_TEXT}
-          </textPath>
-        </text>
-      </svg>
-
-      {/* Dedicated Mobile S-Wave SVG */}
-      <svg
-        viewBox="0 0 420 124"
-        preserveAspectRatio="xMidYMid slice"
-        aria-hidden="true"
-        className="relative z-[5] block sm:hidden w-full h-[116px]"
-      >
-        <defs>
-          <path id={mobileLeftPathId} d="M -30 82 C 55 94, 130 48, 210 62" />
-          <path id={mobileRightPathId} d="M 210 62 C 285 76, 345 30, 450 38" />
-
-          <linearGradient id={mobileGoldGradId} x1="0%" y1="0%" x2="100%" y2="0%">
-            {GOLD_RIBBON_STOPS.map((stop) => (
-              <stop key={stop.offset} offset={stop.offset} stopColor={stop.stopColor} />
-            ))}
-          </linearGradient>
-
-          <filter
-            id={mobileShadowId}
-            filterUnits="userSpaceOnUse"
-            x="160"
-            y="-20"
-            width="340"
-            height="164"
-          >
-            <feDropShadow
-              dx="0"
-              dy="2"
-              stdDeviation="2.5"
-              floodColor="rgb(159, 84, 5)"
-              floodOpacity="0.12"
-            />
-          </filter>
-        </defs>
-
-        {/* Hidden text measurement elements matching active mobile font metrics */}
-        <text
-          ref={mobileLeftMeasureRef}
-          x="-9999"
-          y="-9999"
-          opacity="0"
-          {...SHARED_TEXT_PROPS}
-          fontSize="9.8"
-          fontWeight="400"
-          style={{ whiteSpace: "pre" }}
-        >
-          {LEFT_PHRASE}
-        </text>
-        <text
-          ref={mobileRightMeasureRef}
-          x="-9999"
-          y="-9999"
-          opacity="0"
-          {...SHARED_TEXT_PROPS}
-          fontSize="10"
-          fontWeight="500"
-          style={{ whiteSpace: "pre" }}
-        >
-          {RIGHT_PHRASE}
-        </text>
-
-        {/* Left Incoming Unboxed Manuscript Stream + Whisper-Thin Hairline */}
-        <g transform="translate(0 9)">
-          <use
-            href={`#${mobileLeftPathId}`}
-            fill="none"
-            stroke="#E2D1B5"
-            strokeOpacity="0.55"
-            strokeWidth="0.75"
-            strokeLinecap="round"
-          />
-        </g>
-        <text
-          fill="#7A654C"
-          {...SHARED_TEXT_PROPS}
-          fontSize="9.8"
-          fontWeight="400"
-          dominantBaseline="central"
-          style={{ whiteSpace: "pre" }}
-        >
-          <textPath ref={mobileLeftTextPathRef} href={`#${mobileLeftPathId}`} startOffset="0">
-            {LEFT_TRACK_TEXT}
-          </textPath>
-        </text>
-
-        {/* Right Outgoing Clean Satin Champagne-Gold Published Ribbon */}
-        <use
-          href={`#${mobileRightPathId}`}
-          fill="none"
-          stroke={`url(#${mobileGoldGradId})`}
-          strokeWidth="22"
-          strokeLinecap="round"
-          filter={`url(#${mobileShadowId})`}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-y-0 right-0 z-20 w-10 sm:w-28 bg-gradient-to-l from-background via-background/85 to-transparent"
         />
-        <text
-          fill="#3B2614"
-          {...SHARED_TEXT_PROPS}
-          fontSize="10"
-          fontWeight="500"
-          dominantBaseline="central"
-          style={{ whiteSpace: "pre" }}
-        >
-          <textPath ref={mobileRightTextPathRef} href={`#${mobileRightPathId}`} startOffset="0">
-            {RIGHT_TRACK_TEXT}
-          </textPath>
-        </text>
-      </svg>
 
-      {/* Compact Warm Ivory Double-Halo BrandWordmark Pill Hub */}
-      <div className="pointer-events-auto absolute left-1/2 top-1/2 z-10 -translate-x-1/2 -translate-y-1/2">
-        <div className="rounded-full bg-[#D4A24C]/10 p-[3px] sm:p-1 ring-1 ring-[#D4A24C]/20 backdrop-blur-[2px] transition-transform duration-300 hover:scale-[1.02]">
-          <div className="inline-flex items-center justify-center rounded-full border border-[#E5CFA9]/90 bg-[#FFFCF5] px-2.5 py-1 sm:px-5 sm:py-2 shadow-[0_6px_18px_-8px_rgba(159,84,5,0.22)]">
-            <BrandWordmark
-              variant="original"
-              title="Urdu Novel Bank"
-              className="h-[21px] sm:h-9 lg:h-10 w-auto aspect-[965/375] shrink-0 block -translate-y-px"
+        {/* Desktop / Tablet S-Wave SVG */}
+        <svg
+          viewBox="0 0 1440 176"
+          preserveAspectRatio="xMidYMid slice"
+          aria-hidden="true"
+          className="relative z-[5] hidden sm:block w-full h-[156px] lg:h-[172px]"
+        >
+          <defs>
+            <path id={desktopLeftPathId} d="M -80 116 C 230 136, 470 64, 720 88" />
+            <path id={desktopRightPathId} d="M 720 88 C 970 112, 1190 36, 1520 50" />
+
+            <linearGradient id={desktopGoldGradId} x1="0%" y1="0%" x2="100%" y2="0%">
+              {GOLD_RIBBON_STOPS.map((stop) => (
+                <stop key={stop.offset} offset={stop.offset} stopColor={stop.stopColor} />
+              ))}
+            </linearGradient>
+
+            <filter
+              id={desktopShadowId}
+              filterUnits="userSpaceOnUse"
+              x="640"
+              y="-20"
+              width="960"
+              height="216"
+            >
+              <feDropShadow
+                dx="0"
+                dy="2"
+                stdDeviation="2.5"
+                floodColor="rgb(159, 84, 5)"
+                floodOpacity="0.12"
+              />
+            </filter>
+          </defs>
+
+          {/* Hidden text measurement elements matching active font metrics */}
+          <text
+            ref={desktopLeftMeasureRef}
+            x="-9999"
+            y="-9999"
+            opacity="0"
+            {...SHARED_TEXT_PROPS}
+            fontSize="13.5"
+            fontWeight="400"
+            style={{ whiteSpace: "pre" }}
+          >
+            {LEFT_PHRASE}
+          </text>
+          <text
+            ref={desktopRightMeasureRef}
+            x="-9999"
+            y="-9999"
+            opacity="0"
+            {...SHARED_TEXT_PROPS}
+            fontSize="13.5"
+            fontWeight="500"
+            style={{ whiteSpace: "pre" }}
+          >
+            {RIGHT_PHRASE}
+          </text>
+
+          {/* Left Incoming Unboxed Manuscript Stream + Whisper-Thin Hairline */}
+          <g transform="translate(0 12)">
+            <use
+              href={`#${desktopLeftPathId}`}
+              fill="none"
+              stroke="#E2D1B5"
+              strokeOpacity="0.55"
+              strokeWidth="0.75"
+              strokeLinecap="round"
             />
+          </g>
+          <text
+            fill="#7A654C"
+            {...SHARED_TEXT_PROPS}
+            fontSize="13.5"
+            fontWeight="400"
+            dominantBaseline="central"
+            style={{ whiteSpace: "pre" }}
+          >
+            <textPath ref={desktopLeftTextPathRef} href={`#${desktopLeftPathId}`} startOffset="0">
+              {LEFT_TRACK_TEXT}
+            </textPath>
+          </text>
+
+          {/* Right Outgoing Clean Satin Champagne-Gold Published Ribbon */}
+          <use
+            href={`#${desktopRightPathId}`}
+            fill="none"
+            stroke={`url(#${desktopGoldGradId})`}
+            strokeWidth="34"
+            strokeLinecap="round"
+            filter={`url(#${desktopShadowId})`}
+          />
+          <text
+            fill="#3B2614"
+            {...SHARED_TEXT_PROPS}
+            fontSize="13.5"
+            fontWeight="500"
+            dominantBaseline="central"
+            style={{ whiteSpace: "pre" }}
+          >
+            <textPath ref={desktopRightTextPathRef} href={`#${desktopRightPathId}`} startOffset="0">
+              {RIGHT_TRACK_TEXT}
+            </textPath>
+          </text>
+        </svg>
+
+        {/* Dedicated Mobile S-Wave SVG */}
+        <svg
+          viewBox="0 0 420 124"
+          preserveAspectRatio="xMidYMid slice"
+          aria-hidden="true"
+          className="relative z-[5] block sm:hidden w-full h-[116px]"
+        >
+          <defs>
+            <path id={mobileLeftPathId} d="M -30 82 C 55 94, 130 48, 210 62" />
+            <path id={mobileRightPathId} d="M 210 62 C 285 76, 345 30, 450 38" />
+
+            <linearGradient id={mobileGoldGradId} x1="0%" y1="0%" x2="100%" y2="0%">
+              {GOLD_RIBBON_STOPS.map((stop) => (
+                <stop key={stop.offset} offset={stop.offset} stopColor={stop.stopColor} />
+              ))}
+            </linearGradient>
+
+            <filter
+              id={mobileShadowId}
+              filterUnits="userSpaceOnUse"
+              x="160"
+              y="-20"
+              width="340"
+              height="164"
+            >
+              <feDropShadow
+                dx="0"
+                dy="2"
+                stdDeviation="2.5"
+                floodColor="rgb(159, 84, 5)"
+                floodOpacity="0.12"
+              />
+            </filter>
+          </defs>
+
+          {/* Hidden text measurement elements matching active mobile font metrics */}
+          <text
+            ref={mobileLeftMeasureRef}
+            x="-9999"
+            y="-9999"
+            opacity="0"
+            {...SHARED_TEXT_PROPS}
+            fontSize="9.8"
+            fontWeight="400"
+            style={{ whiteSpace: "pre" }}
+          >
+            {LEFT_PHRASE}
+          </text>
+          <text
+            ref={mobileRightMeasureRef}
+            x="-9999"
+            y="-9999"
+            opacity="0"
+            {...SHARED_TEXT_PROPS}
+            fontSize="10"
+            fontWeight="500"
+            style={{ whiteSpace: "pre" }}
+          >
+            {RIGHT_PHRASE}
+          </text>
+
+          {/* Left Incoming Unboxed Manuscript Stream + Whisper-Thin Hairline */}
+          <g transform="translate(0 9)">
+            <use
+              href={`#${mobileLeftPathId}`}
+              fill="none"
+              stroke="#E2D1B5"
+              strokeOpacity="0.55"
+              strokeWidth="0.75"
+              strokeLinecap="round"
+            />
+          </g>
+          <text
+            fill="#7A654C"
+            {...SHARED_TEXT_PROPS}
+            fontSize="9.8"
+            fontWeight="400"
+            dominantBaseline="central"
+            style={{ whiteSpace: "pre" }}
+          >
+            <textPath ref={mobileLeftTextPathRef} href={`#${mobileLeftPathId}`} startOffset="0">
+              {LEFT_TRACK_TEXT}
+            </textPath>
+          </text>
+
+          {/* Right Outgoing Clean Satin Champagne-Gold Published Ribbon */}
+          <use
+            href={`#${mobileRightPathId}`}
+            fill="none"
+            stroke={`url(#${mobileGoldGradId})`}
+            strokeWidth="22"
+            strokeLinecap="round"
+            filter={`url(#${mobileShadowId})`}
+          />
+          <text
+            fill="#3B2614"
+            {...SHARED_TEXT_PROPS}
+            fontSize="10"
+            fontWeight="500"
+            dominantBaseline="central"
+            style={{ whiteSpace: "pre" }}
+          >
+            <textPath ref={mobileRightTextPathRef} href={`#${mobileRightPathId}`} startOffset="0">
+              {RIGHT_TRACK_TEXT}
+            </textPath>
+          </text>
+        </svg>
+
+        {/* Compact Warm Ivory Double-Halo BrandWordmark Pill Hub */}
+        <div className="pointer-events-auto absolute left-1/2 top-1/2 z-10 -translate-x-1/2 -translate-y-1/2">
+          <div className="rounded-full bg-[#D4A24C]/10 p-[3px] sm:p-1 ring-1 ring-[#D4A24C]/20 backdrop-blur-[2px] transition-transform duration-300 hover:scale-[1.02]">
+            <div className="inline-flex items-center justify-center rounded-full border border-[#E5CFA9]/90 bg-[#FFFCF5] px-2.5 py-1 sm:px-5 sm:py-2 shadow-[0_6px_18px_-8px_rgba(159,84,5,0.22)]">
+              <BrandWordmark
+                variant="original"
+                title="Urdu Novel Bank"
+                className="h-[21px] sm:h-9 lg:h-10 w-auto aspect-[965/375] shrink-0 block -translate-y-px"
+              />
+            </div>
           </div>
         </div>
       </div>
