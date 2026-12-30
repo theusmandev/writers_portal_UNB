@@ -66,30 +66,44 @@ type SpotlightListItem = {
 export default function Index() {
   const [writers, setWriters] = useState<PublicWriterRow[]>([]);
   const [totalWritersCount, setTotalWritersCount] = useState<number | undefined>(undefined);
+  const [isWritersLoading, setIsWritersLoading] = useState(true);
   const [latestSpotlight, setLatestSpotlight] = useState<SpotlightListItem | null>(null);
 
   useEffect(() => {
+    let cancelled = false;
+
     async function loadData() {
-      const [writersRes, spotlightsRes] = await Promise.all([
-        getPublicWriters(),
-        getSpotlightsList(),
-      ]);
+      try {
+        const [writersRes, spotlightsRes] = await Promise.all([
+          getPublicWriters(),
+          getSpotlightsList(),
+        ]);
+        if (cancelled) return;
 
-      if (writersRes.success && writersRes.data.length > 0) {
-        setTotalWritersCount(writersRes.data.length);
-        const shuffled = [...writersRes.data];
-        for (let i = shuffled.length - 1; i > 0; i--) {
-          const j = Math.floor(Math.random() * (i + 1));
-          [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+        if (writersRes.success && writersRes.data.length > 0) {
+          setTotalWritersCount(writersRes.data.length);
+          const shuffled = [...writersRes.data];
+          for (let i = shuffled.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+          }
+          setWriters(shuffled.slice(0, 8));
         }
-        setWriters(shuffled.slice(0, 8));
-      }
 
-      if (spotlightsRes.success && spotlightsRes.data.length > 0) {
-        setLatestSpotlight(spotlightsRes.data[0]);
+        if (spotlightsRes.success && spotlightsRes.data.length > 0) {
+          setLatestSpotlight(spotlightsRes.data[0]);
+        }
+      } finally {
+        if (!cancelled) {
+          setIsWritersLoading(false);
+        }
       }
     }
     void loadData();
+
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   return (
@@ -233,7 +247,7 @@ export default function Index() {
         </FadeIn>
       </section>
 
-      <PortalNumbersDeck writerCount={totalWritersCount} />
+      <PortalNumbersDeck writerCount={totalWritersCount} isWritersLoading={isWritersLoading} />
 
       <section>
         <div className="mx-auto max-w-6xl px-5 py-20">

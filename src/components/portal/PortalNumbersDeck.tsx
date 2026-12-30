@@ -2,6 +2,7 @@ import { Award, BookOpen, Feather, type LucideIcon } from "lucide-react";
 
 export interface PortalNumbersDeckProps {
   writerCount?: number | undefined;
+  isWritersLoading?: boolean | undefined;
 }
 
 interface StatsCardItem {
@@ -36,7 +37,7 @@ const STATS_CARDS: readonly StatsCardItem[] = [
   },
   {
     index: "02",
-    value: "50+",
+    value: "90+",
     description:
       "Registered Urdu writers with dedicated author profiles and featured monthly spotlights.",
     Icon: Feather,
@@ -68,7 +69,8 @@ const STATS_CARDS: readonly StatsCardItem[] = [
   },
 ];
 
-export function PortalNumbersDeck({ writerCount }: PortalNumbersDeckProps) {
+export function PortalNumbersDeck({ writerCount, isWritersLoading }: PortalNumbersDeckProps) {
+  const showWritersShimmer = isWritersLoading === true && writerCount === undefined;
   const formattedWritersCount =
     typeof writerCount === "number" && Number.isFinite(writerCount) && writerCount > 0
       ? `${writerCount.toLocaleString("en-US")}+`
@@ -158,8 +160,9 @@ export function PortalNumbersDeck({ writerCount }: PortalNumbersDeckProps) {
           <div className="mx-auto flex w-full max-w-[460px] flex-col gap-12 pb-6 sm:gap-16 lg:ml-auto lg:mr-0 lg:max-w-[490px] lg:gap-24 lg:pb-10">
             {STATS_CARDS.map((card) => {
               const Icon = card.Icon;
+              const isWritersCard = card.index === "02";
               const displayValue =
-                card.index === "02" && formattedWritersCount ? formattedWritersCount : card.value;
+                isWritersCard && formattedWritersCount ? formattedWritersCount : card.value;
 
               return (
                 <article
@@ -181,7 +184,14 @@ export function PortalNumbersDeck({ writerCount }: PortalNumbersDeckProps) {
                     <p
                       className={`font-display text-5xl font-bold tracking-tight leading-none sm:text-[3.5rem] lg:text-6xl ${card.valueClassName}`}
                     >
-                      {displayValue}
+                      {isWritersCard && showWritersShimmer ? (
+                        <span
+                          aria-label="Loading writer count"
+                          className="inline-block h-[0.78em] w-[2.8ch] rounded-lg bg-[#1B1410]/10 align-baseline animate-pulse motion-reduce:animate-none"
+                        />
+                      ) : (
+                        displayValue
+                      )}
                     </p>
                     <p
                       className={`mt-3 max-w-[36ch] text-sm leading-relaxed opacity-85 sm:text-[15px] ${card.descriptionClassName}`}
