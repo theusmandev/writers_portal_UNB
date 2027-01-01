@@ -48,6 +48,9 @@ export interface GreetingThemeDefinition {
   ctaBackground: string;
   ctaTextColor: string;
   ctaShadow: string;
+  topSpecularGradient?: string | undefined;
+  ambientGlowGradient?: string | undefined;
+  watermarkColor?: string | undefined;
 }
 
 const URDU_SCRIPT_REGEX = /[\u0600-\u06FF]/;
