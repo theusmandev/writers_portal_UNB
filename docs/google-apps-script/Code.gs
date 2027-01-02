@@ -746,6 +746,61 @@ function formatEmailParagraphs(text, isUrdu) {
   }).filter(Boolean).join('');
 }
 
+function parseAndValidateBccList(rawBcc, writerEmail, emailRegex) {
+  if (rawBcc === undefined || rawBcc === null || rawBcc === '') {
+    return { success: true, emails: [] };
+  }
+
+  var rawEntries = [];
+  if (typeof rawBcc === 'string') {
+    rawEntries = rawBcc.split(/[,;\r\n]+/);
+  } else if (Array.isArray(rawBcc)) {
+    for (var i = 0; i < rawBcc.length; i++) {
+      var item = rawBcc[i];
+      if (item === undefined || item === null) continue;
+      if (typeof item !== 'string') {
+        return { success: false, error: 'Invalid BCC email address: ' + String(item) };
+      }
+      var parts = item.split(/[,;\r\n]+/);
+      for (var j = 0; j < parts.length; j++) {
+        rawEntries.push(parts[j]);
+      }
+    }
+  } else {
+    return {
+      success: false,
+      error: 'Invalid BCC format. Expected a string or array of email addresses.'
+    };
+  }
+
+  var writerEmailLower = writerEmail.toLowerCase();
+  var seen = Object.create(null);
+  var validEmails = [];
+
+  for (var k = 0; k < rawEntries.length; k++) {
+    var trimmed = String(rawEntries[k]).trim();
+    if (!trimmed) continue;
+
+    if (!emailRegex.test(trimmed)) {
+      return { success: false, error: 'Invalid BCC email address: ' + trimmed };
+    }
+
+    var lower = trimmed.toLowerCase();
+    if (lower === writerEmailLower || seen[lower]) {
+      continue;
+    }
+
+    seen[lower] = true;
+    validEmails.push(trimmed);
+  }
+
+  if (validEmails.length > 5) {
+    return { success: false, error: 'Too many BCC addresses (maximum 5 per email).' };
+  }
+
+  return { success: true, emails: validEmails };
+}
+
 function handleBroadcastEmail(body) {
   try {
     var writerEmail = body.writerEmail ? String(body.writerEmail).trim() : '';
@@ -753,6 +808,12 @@ function handleBroadcastEmail(body) {
     if (!writerEmail || !emailRegex.test(writerEmail)) {
       return { success: false, error: 'A valid writerEmail is required.' };
     }
+
+    var bccResult = parseAndValidateBccList(body.bcc, writerEmail, emailRegex);
+    if (!bccResult.success) {
+      return { success: false, error: bccResult.error };
+    }
+    var validBccList = bccResult.emails;
 
     var subject = body.subject ? String(body.subject).trim() : '';
     if (!subject) {
@@ -865,6 +926,10 @@ function handleBroadcastEmail(body) {
       name: CONFIG.SENDER_NAME
     };
 
+    if (validBccList.length > 0) {
+      sendOptions.bcc = validBccList.join(', ');
+    }
+
     if (attachmentBlobs.length > 0) {
       sendOptions.attachments = attachmentBlobs;
     }
@@ -883,6 +948,7 @@ function handleBroadcastEmail(body) {
       message: 'Broadcast email sent to ' + writerEmail,
       attachedCount: attachmentBlobs.length,
       attachedFiles: attachmentNames,
+      bccCount: validBccList.length,
       remainingQuota: remaining
     };
   } catch (err) {

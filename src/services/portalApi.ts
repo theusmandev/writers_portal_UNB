@@ -1771,6 +1771,7 @@ export interface BroadcastEmailPayload {
   ctaText?: string;
   ctaUrl?: string;
   attachments?: BroadcastAttachment[];
+  bcc?: string[] | undefined;
 }
 
 export async function checkEmailQuota(): Promise<{
@@ -1817,6 +1818,7 @@ export async function sendBroadcastEmailToRecipient(payload: BroadcastEmailPaylo
   remainingQuota?: number;
   attachedCount?: number;
   attachedFiles?: string[];
+  bccCount?: number | undefined;
   error?: string;
 }> {
   const scriptUrl = import.meta.env["VITE_PORTAL_API_URL"] as string | undefined;
@@ -1828,13 +1830,17 @@ export async function sendBroadcastEmailToRecipient(payload: BroadcastEmailPaylo
   }
 
   try {
+    const { bcc, ...restPayload } = payload;
+    const requestBody = {
+      action: "broadcastEmail",
+      ...restPayload,
+      ...(bcc && bcc.length > 0 ? { bcc } : {}),
+    };
+
     const res = await fetch(scriptUrl, {
       method: "POST",
       headers: { "Content-Type": "text/plain;charset=utf-8" },
-      body: JSON.stringify({
-        action: "broadcastEmail",
-        ...payload,
-      }),
+      body: JSON.stringify(requestBody),
     });
 
     if (!res.ok) {
@@ -1848,6 +1854,7 @@ export async function sendBroadcastEmailToRecipient(payload: BroadcastEmailPaylo
         remainingQuota: typeof data?.remainingQuota === "number" ? data.remainingQuota : undefined,
         attachedCount: typeof data?.attachedCount === "number" ? data.attachedCount : undefined,
         attachedFiles: Array.isArray(data?.attachedFiles) ? data.attachedFiles : undefined,
+        bccCount: typeof data?.bccCount === "number" ? data.bccCount : undefined,
         error: data?.error || "Failed to send broadcast email.",
       };
     }
@@ -1857,6 +1864,7 @@ export async function sendBroadcastEmailToRecipient(payload: BroadcastEmailPaylo
       remainingQuota: typeof data.remainingQuota === "number" ? data.remainingQuota : undefined,
       attachedCount: typeof data?.attachedCount === "number" ? data.attachedCount : undefined,
       attachedFiles: Array.isArray(data?.attachedFiles) ? data.attachedFiles : undefined,
+      bccCount: typeof data?.bccCount === "number" ? data.bccCount : undefined,
     };
   } catch (err: unknown) {
     return {

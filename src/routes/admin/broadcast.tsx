@@ -63,6 +63,39 @@ function formatFileSize(bytes?: number): string {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
+const BCC_EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const MAX_BCC_EMAILS = 5;
+
+function parseBccEmails(raw: string): { validEmails: string[]; invalidEmails: string[] } {
+  const tokens = raw
+    .split(/[,;\r\n]+/)
+    .map((part) => part.trim())
+    .filter(Boolean);
+
+  const seenValid = new Set<string>();
+  const seenInvalid = new Set<string>();
+  const validEmails: string[] = [];
+  const invalidEmails: string[] = [];
+
+  for (const token of tokens) {
+    const lower = token.toLowerCase();
+    if (!BCC_EMAIL_REGEX.test(token)) {
+      if (!seenInvalid.has(lower)) {
+        seenInvalid.add(lower);
+        invalidEmails.push(token);
+      }
+      continue;
+    }
+
+    if (!seenValid.has(lower)) {
+      seenValid.add(lower);
+      validEmails.push(token);
+    }
+  }
+
+  return { validEmails, invalidEmails };
+}
+
 const SUBMISSION_STATUSES = [
   "Published",
   "Received",
@@ -92,6 +125,7 @@ export default function AdminBroadcastPage() {
 
   // ── Composer Form State ──────────────────────────────────────
   const [subject, setSubject] = useState("");
+  const [bccInput, setBccInput] = useState("");
   const [headingEn, setHeadingEn] = useState("");
   const [bodyEn, setBodyEn] = useState("");
   const [headingUr, setHeadingUr] = useState("");
@@ -104,6 +138,18 @@ export default function AdminBroadcastPage() {
   const [attachments, setAttachments] = useState<BroadcastAttachment[]>([]);
   const [driveInput, setDriveInput] = useState("");
   const [isReadingFiles, setIsReadingFiles] = useState(false);
+
+  const parsedBcc = useMemo(() => parseBccEmails(bccInput), [bccInput]);
+
+  function handleRemoveBccEmail(emailToRemove: string) {
+    const targetLower = emailToRemove.toLowerCase();
+    const remainingTokens = bccInput
+      .split(/[,;\r\n]+/)
+      .map((part) => part.trim())
+      .filter((part) => part.length > 0 && part.toLowerCase() !== targetLower);
+    setBccInput(remainingTokens.join(", "));
+    if (validationError) setValidationError(null);
+  }
 
   // ── Preview & Test State ─────────────────────────────────────
   const [previewRecipientEmail, setPreviewRecipientEmail] = useState<string>("");
@@ -125,6 +171,8 @@ export default function AdminBroadcastPage() {
     Array<{ email: string; error: string; recipient: BroadcastRecipient }>
   >([]);
   const isPausedRef = useRef(false);
+  const activeBatchBccRef = useRef<string[]>([]);
+  const [activeBatchBccCount, setActiveBatchBccCount] = useState(0);
 
   // ── History Logs State ───────────────────────────────────────
   const [logs, setLogs] = useState<EmailBroadcastLogRow[]>([]);
@@ -161,10 +209,11 @@ export default function AdminBroadcastPage() {
       setRecipients(res.data);
       // Default: select all
       setSelectedEmails(new Set(res.data.map((r) => r.email)));
-      if (res.data.length > 0) {
-        setPreviewRecipientEmail(res.data[0].email);
+      const firstRecipient = res.data[0];
+      if (firstRecipient) {
+        setPreviewRecipientEmail(firstRecipient.email);
       }
-    } else if (res.error) {
+    } else if (!res.success) {
       toast.error(res.error);
     }
   }
@@ -300,6 +349,7 @@ export default function AdminBroadcastPage() {
 
     for (let i = 0; i < files.length; i++) {
       const file = files[i];
+      if (!file) continue;
       if (file.size > 8 * 1024 * 1024) {
         toast.error(
           `"${file.name}" is over 8 MB. Please attach large files via Google Drive link.`,
@@ -423,9 +473,9 @@ export default function AdminBroadcastPage() {
       headingUr: resolvedHeadingUr,
       bodyUr: resolvedBodyUr,
       duaUr: resolvedDuaUr,
-      ctaText: ctaText.trim() || undefined,
-      ctaUrl: ctaUrl.trim() || undefined,
-      attachments: attachments.length > 0 ? attachments : undefined,
+      ...(ctaText.trim() ? { ctaText: ctaText.trim() } : {}),
+      ...(ctaUrl.trim() ? { ctaUrl: ctaUrl.trim() } : {}),
+      ...(attachments.length > 0 ? { attachments } : {}),
     });
 
     setSendingTest(false);
@@ -482,12 +532,28 @@ export default function AdminBroadcastPage() {
       toast.error(msg);
       return;
     }
+    if (parsedBcc.invalidEmails.length > 0) {
+      const msg = `Invalid BCC email address${parsedBcc.invalidEmails.length > 1 ? "es" : ""}: ${parsedBcc.invalidEmails.join(", ")}`;
+      setValidationError(msg);
+      toast.error(msg);
+      return;
+    }
+    if (parsedBcc.validEmails.length > MAX_BCC_EMAILS) {
+      const msg = `Maximum ${MAX_BCC_EMAILS} BCC addresses allowed per email (currently ${parsedBcc.validEmails.length}).`;
+      setValidationError(msg);
+      toast.error(msg);
+      return;
+    }
     setValidationError(null);
     setConfirmModalOpen(true);
   }
 
   // ── Batch Dispatcher ─────────────────────────────────────────
-  async function startBatchSending(recipientsToSend: BroadcastRecipient[]) {
+  async function startBatchSending(recipientsToSend: BroadcastRecipient[], bccSnapshot?: string[]) {
+    const bccList = bccSnapshot !== undefined ? [...bccSnapshot] : [...activeBatchBccRef.current];
+    activeBatchBccRef.current = bccList;
+    setActiveBatchBccCount(bccList.length);
+
     setConfirmModalOpen(false);
     setBatchModalOpen(true);
     setBatchStatus("sending");
@@ -508,6 +574,8 @@ export default function AdminBroadcastPage() {
       }
 
       const recipient = recipientsToSend[i];
+      if (!recipient) continue;
+
       setBatchProgress({
         current: i + 1,
         total: recipientsToSend.length,
@@ -532,9 +600,10 @@ export default function AdminBroadcastPage() {
         headingUr: resolvedHeadingUr,
         bodyUr: resolvedBodyUr,
         duaUr: resolvedDuaUr,
-        ctaText: ctaText.trim() || undefined,
-        ctaUrl: ctaUrl.trim() || undefined,
-        attachments: attachments.length > 0 ? attachments : undefined,
+        ...(ctaText.trim() ? { ctaText: ctaText.trim() } : {}),
+        ...(ctaUrl.trim() ? { ctaUrl: ctaUrl.trim() } : {}),
+        ...(attachments.length > 0 ? { attachments } : {}),
+        ...(bccList.length > 0 ? { bcc: bccList } : {}),
       });
 
       if (i === 0 && attachments.length > 0 && res.success && res.attachedCount === undefined) {
@@ -593,15 +662,17 @@ export default function AdminBroadcastPage() {
       (r) =>
         !batchSuccessList.includes(r.email) && !batchFailedList.some((f) => f.email === r.email),
     );
-    void startBatchSending(remainingRecipients);
+    void startBatchSending(remainingRecipients, activeBatchBccRef.current);
   }
 
   function handleRetryFailed() {
     const failedRecipients = batchFailedList.map((f) => f.recipient);
-    void startBatchSending(failedRecipients);
+    void startBatchSending(failedRecipients, activeBatchBccRef.current);
   }
 
   // Quota Status Calculations
+  const recipientsPerEmail = 1 + parsedBcc.validEmails.length;
+  const requiredQuota = selectedRecipients.length * recipientsPerEmail;
   const quotaLimit = Math.max(100, quota || 100);
   const quotaPercent =
     quota !== null ? Math.min(100, Math.max(0, Math.round((quota / quotaLimit) * 100))) : 0;
@@ -1046,6 +1117,81 @@ export default function AdminBroadcastPage() {
               />
             </div>
 
+            {/* BCC Email(s) */}
+            <div className="space-y-1.5">
+              <label
+                htmlFor="broadcast-bcc-input"
+                className="text-xs font-semibold text-foreground flex flex-wrap items-center gap-1.5"
+              >
+                <span>BCC Email(s)</span>
+                <span className="text-[11px] font-normal text-muted-foreground">
+                  (Optional — e.g. Trustpilot AFS)
+                </span>
+              </label>
+              <Input
+                id="broadcast-bcc-input"
+                type="text"
+                placeholder="e.g. your-domain+token@invite.trustpilot.com (separate multiple with commas)"
+                value={bccInput}
+                onChange={(e) => {
+                  setBccInput(e.target.value);
+                  if (validationError) setValidationError(null);
+                }}
+                className="text-xs"
+              />
+
+              {parsedBcc.validEmails.length > 0 && (
+                <div className="space-y-2 pt-0.5">
+                  <div className="flex flex-wrap gap-1.5">
+                    {parsedBcc.validEmails.map((email) => (
+                      <span
+                        key={email}
+                        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium bg-[#FAF5EC] text-[#2E1F0F] border border-[#D8C7AE] dark:bg-amber-950/40 dark:text-amber-100 dark:border-amber-800/60"
+                      >
+                        <Mail className="h-3 w-3 text-[#9F5405] dark:text-amber-400 shrink-0" />
+                        <span className="max-w-[260px] truncate">{email}</span>
+                        <button
+                          type="button"
+                          onClick={() => handleRemoveBccEmail(email)}
+                          className="p-0.5 rounded-full hover:bg-black/10 dark:hover:bg-white/10 text-muted-foreground hover:text-foreground transition-colors"
+                          aria-label={`Remove BCC ${email}`}
+                          title={`Remove ${email}`}
+                        >
+                          <X className="h-3 w-3" />
+                        </button>
+                      </span>
+                    ))}
+                  </div>
+                  <p className="text-[11px] px-2.5 py-1.5 rounded-md bg-amber-500/10 border border-amber-500/30 text-amber-800 dark:text-amber-300 font-medium">
+                    Attached to live broadcast only (excluded from Test Emails). Uses{" "}
+                    {1 + parsedBcc.validEmails.length}× daily Gmail quota per writer.
+                  </p>
+                </div>
+              )}
+
+              {(parsedBcc.invalidEmails.length > 0 ||
+                parsedBcc.validEmails.length > MAX_BCC_EMAILS) && (
+                <div className="text-[11px] text-destructive flex items-start gap-1.5 pt-0.5 font-medium">
+                  <AlertTriangle className="h-3.5 w-3.5 shrink-0 mt-0.5" />
+                  <div className="space-y-0.5">
+                    {parsedBcc.invalidEmails.length > 0 && (
+                      <p>
+                        Invalid BCC email address
+                        {parsedBcc.invalidEmails.length > 1 ? "es" : ""}:{" "}
+                        {parsedBcc.invalidEmails.join(", ")}
+                      </p>
+                    )}
+                    {parsedBcc.validEmails.length > MAX_BCC_EMAILS && (
+                      <p>
+                        Maximum {MAX_BCC_EMAILS} BCC addresses allowed per email (currently{" "}
+                        {parsedBcc.validEmails.length}).
+                      </p>
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
+
             {/* English Section */}
             <div className="grid grid-cols-1 gap-3 p-3.5 rounded-lg bg-muted/30 border border-border/60">
               <div className="space-y-1">
@@ -1294,12 +1440,17 @@ export default function AdminBroadcastPage() {
               )}
 
               <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-                <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
                   <span>Targeting:</span>
                   <strong className="text-foreground font-semibold">
                     {selectedRecipients.length}{" "}
                     {selectedRecipients.length === 1 ? "writer" : "writers"}
                   </strong>
+                  {parsedBcc.validEmails.length > 0 && (
+                    <span className="text-[11px] font-medium text-amber-800 dark:text-amber-300">
+                      • +{parsedBcc.validEmails.length} BCC ({requiredQuota} daily quota needed)
+                    </span>
+                  )}
                   {attachments.length > 0 && (
                     <span className="text-[11px] text-muted-foreground">
                       • {attachments.length} {attachments.length === 1 ? "file" : "files"}
@@ -1494,6 +1645,28 @@ export default function AdminBroadcastPage() {
                   {subject || "(No subject)"}
                 </span>
               </div>
+              {parsedBcc.validEmails.length > 0 && (
+                <div className="flex flex-col gap-1.5 py-2 px-2.5 rounded-md bg-amber-500/10 border border-amber-500/30">
+                  <div className="flex justify-between items-center">
+                    <span className="font-semibold text-amber-800 dark:text-amber-300">
+                      BCC ({parsedBcc.validEmails.length}):
+                    </span>
+                    <span className="text-[11px] font-medium text-amber-700 dark:text-amber-400">
+                      Live broadcast only
+                    </span>
+                  </div>
+                  <div className="flex flex-wrap gap-1">
+                    {parsedBcc.validEmails.map((email) => (
+                      <span
+                        key={email}
+                        className="px-2 py-0.5 rounded bg-background/90 border border-amber-500/30 text-foreground font-mono text-[11px] break-all"
+                      >
+                        {email}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              )}
               <div className="flex justify-between items-center py-0.5 border-b border-border/40 pb-1.5">
                 <span className="text-muted-foreground">Attachments:</span>
                 <span className="font-medium text-foreground">
@@ -1502,6 +1675,16 @@ export default function AdminBroadcastPage() {
                     : "None"}
                 </span>
               </div>
+              {parsedBcc.validEmails.length > 0 && (
+                <div className="flex justify-between items-center gap-2 py-0.5 border-b border-border/40 pb-1.5">
+                  <span className="text-muted-foreground">Quota Needed:</span>
+                  <span className="font-semibold text-amber-800 dark:text-amber-300 text-right">
+                    {selectedRecipients.length}{" "}
+                    {selectedRecipients.length === 1 ? "writer" : "writers"} × {recipientsPerEmail}{" "}
+                    recipients = {requiredQuota} daily quota needed
+                  </span>
+                </div>
+              )}
               <div className="flex justify-between items-center py-0.5">
                 <span className="text-muted-foreground">Remaining Quota:</span>
                 <span className="font-medium text-foreground">
@@ -1511,24 +1694,28 @@ export default function AdminBroadcastPage() {
             </div>
 
             {/* Quota Warnings */}
-            {quota !== null && selectedRecipients.length > quota ? (
+            {quota !== null && requiredQuota > quota ? (
               <div className="p-3 rounded-lg bg-destructive/15 border border-destructive/30 text-destructive text-xs space-y-1">
                 <div className="flex items-center gap-1.5 font-bold">
                   <ShieldAlert className="h-4 w-4 shrink-0" /> Quota Exceeded
                 </div>
                 <p>
-                  You are targeting {selectedRecipients.length} writers, but only {quota} emails
-                  remain in your daily quota. Please reduce your batch size or select fewer writers.
+                  {parsedBcc.validEmails.length > 0
+                    ? `This broadcast requires ${requiredQuota} daily quota (${selectedRecipients.length} ${selectedRecipients.length === 1 ? "writer" : "writers"} × ${recipientsPerEmail} recipients), but only ${quota} emails remain in your daily quota.`
+                    : `You are targeting ${selectedRecipients.length} writers, but only ${quota} emails remain in your daily quota.`}{" "}
+                  Please reduce your batch size
+                  {parsedBcc.validEmails.length > 0 ? ", remove BCC addresses," : ""} or select
+                  fewer writers.
                 </p>
               </div>
-            ) : quota !== null && quota - selectedRecipients.length < 15 ? (
+            ) : quota !== null && quota - requiredQuota < 15 ? (
               <div className="p-3 rounded-lg bg-amber-500/15 border border-amber-500/30 text-amber-700 dark:text-amber-400 text-xs space-y-1">
                 <div className="flex items-center gap-1.5 font-bold">
                   <AlertTriangle className="h-4 w-4 shrink-0" /> Low Quota Warning
                 </div>
                 <p>
-                  Sending this broadcast will leave less than 15 emails reserved for automated novel
-                  submissions today.
+                  Sending this broadcast ({requiredQuota} quota) will leave less than 15 emails
+                  reserved for automated novel submissions today.
                 </p>
               </div>
             ) : null}
@@ -1544,8 +1731,8 @@ export default function AdminBroadcastPage() {
               </Button>
               <Button
                 size="sm"
-                onClick={() => void startBatchSending(selectedRecipients)}
-                disabled={quota !== null && selectedRecipients.length > quota}
+                onClick={() => void startBatchSending(selectedRecipients, parsedBcc.validEmails)}
+                disabled={quota !== null && requiredQuota > quota}
                 className="w-full sm:w-auto gap-1.5 font-semibold"
               >
                 <Send className="h-4 w-4" />
@@ -1560,20 +1747,27 @@ export default function AdminBroadcastPage() {
       {batchModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-background/80 backdrop-blur-xs">
           <div className="rounded-xl border border-border bg-card p-6 shadow-xl max-w-lg w-full space-y-5 animate-in fade-in-50 zoom-in-95">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2.5">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2.5 min-w-0">
                 <RefreshCw
-                  className={`h-5 w-5 text-primary ${batchStatus === "sending" ? "animate-spin" : ""}`}
+                  className={`h-5 w-5 text-primary shrink-0 ${batchStatus === "sending" ? "animate-spin" : ""}`}
                 />
-                <h3 className="font-semibold text-lg text-foreground">
-                  {batchStatus === "sending"
-                    ? "Sending Broadcast…"
-                    : batchStatus === "paused"
-                      ? "Broadcast Paused"
-                      : "Broadcast Completed"}
-                </h3>
+                <div className="flex flex-wrap items-center gap-2">
+                  <h3 className="font-semibold text-lg text-foreground">
+                    {batchStatus === "sending"
+                      ? "Sending Broadcast…"
+                      : batchStatus === "paused"
+                        ? "Broadcast Paused"
+                        : "Broadcast Completed"}
+                  </h3>
+                  {activeBatchBccCount > 0 && (
+                    <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-500/15 text-amber-800 dark:text-amber-300 border border-amber-500/30">
+                      BCC active ({activeBatchBccCount})
+                    </span>
+                  )}
+                </div>
               </div>
-              <span className="text-xs px-2.5 py-1 rounded-full bg-secondary font-mono">
+              <span className="text-xs px-2.5 py-1 rounded-full bg-secondary font-mono shrink-0">
                 {batchProgress.current} / {batchProgress.total}
               </span>
             </div>
